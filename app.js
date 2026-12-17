@@ -6,6 +6,7 @@ import {places,keys,quests,townActions,chats,actionAt,actionMeta} from './town.j
 import {installGameSound} from './sound.js?v=ramble'
 import {companions} from './companions.js?v=story-rich'
 import {postcards,cardBy,readAlbum,slotOf,finds,keepCard} from './walks.js?v=ramble'
+import {storyArt,storyArtFallback} from './story-art.js?v=storycards'
 
 const $=id=>document.getElementById(id)
 const app=$('app'),dlg=$('dialog'),audio=$('theme')
@@ -504,9 +505,17 @@ function showStory(){
  const entry=event(s)
  if(!entry)return
  const c=entry.companion===undefined?null:companions.find(x=>x.id===entry.companion)
- const art=entry.place&&places[entry.place]?places[entry.place].art:s.pending.startsWith('f')?'town':lifeArt(age(s))
- const frame=c?'<div class="story-friend"><img class="buddy-face" src="./assets/npc-'+companionPicture(c.id)+'.webp" alt=""><div><div class="eyebrow">'+(entry.delivery?'把约定完成':'伙伴故事')+'</div><b>'+html(c.name)+'</b></div></div>':'<div class="illustration '+art+'"></div>'
- modal(html(entry.title),frame+'<div class="eyebrow">'+date(s)+' · '+(c?'晴川来信':'小镇来信')+'</div><p class="prose">'+html(entry.body)+'</p>'+entry.choices.map((x,i)=>B('choice '+i,'<b>'+html(x.label)+'</b><span>'+html(x.hint||stats[x.skill]+' +5')+'</span>','choice wide')).join('')+(c?B('bond-later','晚一点再聊','link wide'):B('home','稍后读 · 回封面','link wide')),true)
+ const art=storyArt(s.pending,entry.place,lifeArt(age(s)))
+ const friend=c?'<div class="story-friend"><img class="buddy-face" src="./assets/npc-'+companionPicture(c.id)+'.webp" alt=""><div><div class="eyebrow">'+(entry.delivery?'把约定完成':'伙伴故事')+'</div><b>'+html(c.name)+'</b></div></div>':''
+ modal(html(entry.title),friend+'<img class="story-image" alt="'+html(art.alt)+'" hidden><div class="eyebrow">'+date(s)+' · '+(c?'晴川来信':'小镇来信')+'</div><p class="prose">'+html(entry.body)+'</p>'+entry.choices.map((x,i)=>B('choice '+i,'<b>'+html(x.label)+'</b><span>'+html(x.hint||stats[x.skill]+' +5')+'</span>','choice wide')).join('')+(c?B('bond-later','晚一点再聊','link wide'):B('home','稍后读 · 回封面','link wide')),true)
+ const img=dlg.querySelector('.story-image')
+ img.addEventListener('load',()=>{img.hidden=false},{once:true})
+ img.addEventListener('error',()=>{
+   if(img.getAttribute('src')===storyArtFallback){img.remove();return}
+   img.alt=''
+   img.src=storyArtFallback
+ })
+ img.src=art.src
 }
 function showEnding(){
  const e=epilogue(s),youth=endingType(s)==='youth'
