@@ -1,7 +1,7 @@
-import {stats,colors,symbols,courses,shifts,careers,outfits,faces,accessories,hairstyles,hairColors,makeups,outfitPeriod,outings,friends,seasons,slots,levels,ranks} from './catalog.js?v=stylebook3'
-import {age,phase,date,lesson,grade,ref,goalText,ready,fresh,benefits,blocked,act,choose,purchase,equip,allowance,isFinal,isYouthFinal,wrap,onward,valid,migrate,epilogue,questStep,questState,acceptQuest,deliverQuest,isAdult,dayLabel,adultInfo,adultActs,adultAt,adultPreview,event,endingType,careerRecord,freshAdult,companionInfo,companionActs,companionAt,talkCompanion,appearance,styleLook,canBuyOutfit,outfitProblem} from './life.js?v=stylebook3'
+import {stats,colors,symbols,courses,shifts,careers,outfits,faces,accessories,hairstyles,hairColors,makeups,outfitPeriod,outings,friends,seasons,slots,levels,ranks} from './catalog.js?v=riverportrait'
+import {age,phase,date,lesson,grade,ref,goalText,ready,fresh,benefits,blocked,act,choose,purchase,equip,allowance,isFinal,isYouthFinal,wrap,onward,valid,migrate,epilogue,questStep,questState,acceptQuest,deliverQuest,isAdult,dayLabel,adultInfo,adultActs,adultAt,adultPreview,event,endingType,careerRecord,freshAdult,companionInfo,companionActs,companionAt,talkCompanion,appearance,styleLook,canBuyOutfit,outfitProblem} from './life.js?v=riverportrait'
 import {finales,adultSeason} from './adulthood.js?v=wholelife'
-import {doll,portrait,icon as I} from './art.js?v=stylebook3'
+import {doll,portrait,icon as I} from './art.js?v=riverportrait'
 import {places,keys,quests,townActions,chats,actionAt,actionMeta} from './town.js?v=town2'
 import {installGameSound} from './sound.js?v=ramble'
 import {companions} from './companions.js?v=story-rich'
@@ -150,15 +150,15 @@ const appearanceSections=[
 function faceStudio(o,look){
  const section=appearanceSections.find(x=>x.id===appearanceTab)||appearanceSections[0]
  const {id:field,choices}=section,choice=choices[look[field]]
- const ageName=age(s)<18?'童年':age(s)<45?'成年':'熟龄'
+ const ageName=age(s)<18?'童年':age(s)<45?'成年':age(s)<60?'熟龄':'晚年'
  const tabs='<div class="appearance-tabs" role="group" aria-label="试妆台分类">'+appearanceSections.map(item=>
    B('appearance-tab '+item.id,item.name,item.id===field?'selected':'','aria-pressed="'+(item.id===field)+'"')).join('')+'</div>'
  return '<section class="face-studio" aria-labelledby="face-studio-label">'+
   '<div class="face-studio-head"><div><div class="eyebrow">PORTRAIT STUDIO</div><h3 id="face-studio-label">试妆台</h3></div><span class="face-tag">'+ageName+' · 近距离预览</span></div>'+tabs+
-  '<div class="face-studio-body"><figure class="face-frame"><div class="face-glass">'+portrait(o,age(s),look)+'</div><figcaption><small>当前'+section.name+'</small><b>'+choice.name+'</b></figcaption></figure>'+
+  '<div class="face-studio-body"><figure class="face-frame"><div class="face-glass" data-life="'+ageName+'">'+portrait(o,age(s),look)+'</div><figcaption><small>当前'+section.name+'</small><b>'+choice.name+'</b></figcaption></figure>'+
   '<div class="face-options" role="group" aria-label="'+section.group+'">'+choices.map(item=>{
    const active=look[field]===item.id,swatch=item.swatch?'<i class="face-swatch" style="--swatch:'+item.swatch+'"></i>':''
-   return B('style '+field+' '+item.id,'<span class="face-bust" aria-hidden="true">'+portrait(o,age(s),{...look,[field]:item.id})+swatch+'</span><span class="face-copy"><b>'+item.name+'</b><small>'+item.detail+'</small></span><span class="face-check" aria-hidden="true">'+(active?I('check',15):'')+'</span>',active?'selected':'','aria-pressed="'+active+'" aria-label="'+item.name+'，'+item.detail+'"')
+   return B('style '+field+' '+item.id,'<span class="face-bust" aria-hidden="true">'+portrait(o,age(s),{...look,[field]:item.id},field==='face'||field==='makeup')+swatch+'</span><span class="face-copy"><b>'+item.name+'</b><small>'+item.detail+'</small></span><span class="face-check" aria-hidden="true">'+(active?I('check',15):'')+'</span>',active?'selected':'','aria-pressed="'+active+'" aria-label="'+item.name+'，'+item.detail+'"')
   }).join('')+'</div></div><p class="face-footer">'+I('info',15)+' 面容、发型、发色和妆容互不覆盖，随时免费调整。</p></section>'
 }
 const wardrobeSeries=[

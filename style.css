@@ -559,3 +559,19 @@ p.style-note .link{display:inline-flex;padding:0 0 0 4px;min-height:32px;font-si
 .face-bust{position:relative}
 .face-swatch{position:absolute;bottom:3px;right:3px;width:13px;height:13px;border:1px solid #fff8e9;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 1px #92796d75}
 @media(max-width:500px){.appearance-tabs{margin-bottom:6px}.appearance-tabs button{min-height:36px}.face-swatch{width:10px;height:10px;bottom:2px;right:2px}}
+
+/* Stage tint and square detail crops keep the actual styling readable. */
+.face-glass[data-life="童年"]{background:radial-gradient(ellipse at 48% 33%,#fdfbed 0,#e3eedb 66%,#dce9d6 100%);border-color:#dce5cd}
+.face-glass[data-life="成年"]{background:radial-gradient(ellipse at 48% 33%,#fff9e8 0,#f9e5c8 68%,#efd9be 100%)}
+.face-glass[data-life="熟龄"]{background:radial-gradient(ellipse at 48% 33%,#fffaef 0,#e8dcd9 70%,#e3d2d4 100%)}
+.face-glass[data-life="晚年"]{background:radial-gradient(ellipse at 48% 33%,#faf7f3 0,#e1e2ef 70%,#d7deec 100%);border-color:#dddce6}
+.face-bust{overflow:hidden}
+.face-bust>svg.detail-portrait{width:100%;height:100%;max-height:none}
+@media(max-width:500px){
+ .face-studio-body{grid-template-columns:1fr}
+ .face-frame{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);align-items:center;gap:6px;padding:6px;min-height:126px}
+ .face-glass{min-height:112px;width:100%;overflow:hidden}
+ .face-glass>svg{max-height:146px}
+ .face-options button{grid-template-columns:50px minmax(0,1fr) 14px;padding:5px;gap:7px}
+ .face-copy small{font-size:11px}
+}

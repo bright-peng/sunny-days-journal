@@ -1,4 +1,4 @@
-import {courses,shifts,careers,outings,outfits,faces,accessories,hairstyles,hairColors,makeups,stats,friends,slots,seasons,levels,ranks} from './catalog.js?v=stylebook3'
+import {courses,shifts,careers,outings,outfits,faces,accessories,hairstyles,hairColors,makeups,stats,friends,slots,seasons,levels,ranks} from './catalog.js?v=riverportrait'
 import {story,dayKey} from './story.js?v=town2'
 import {quests,places,townActions} from './town.js?v=town2'
 import {adultAge,adultSeason,adultKey,adultEvent,lastDay,adultDays,initialAdult,laterActions,adultAt,homes,paths,goals,bonds,finales} from './adulthood.js?v=wholelife'

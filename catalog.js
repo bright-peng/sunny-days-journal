@@ -109,9 +109,9 @@ const clothes=[
 export const outfits=clothes.map(([name,price,base,trim,top,style,perk,desc,minAge=10,maxAge=Infinity],id)=>({id,name,price,base,trim,top,style,perk,desc,minAge,maxAge,classic:id<12}))
 
 export const faces=[
- {id:0,name:'柔和星眸',detail:'圆润的眼尾，神情温和。'},
- {id:1,name:'杏眼雀斑',detail:'杏形眼睛，鼻尖几点淡雀斑。'},
- {id:2,name:'清爽柳眉',detail:'眉线轻扬，眼神更清爽。'}
+ {id:0,name:'清澈圆眼',detail:'自然圆润的大眼与双眼皮。'},
+ {id:1,name:'雀斑笑眼',detail:'保留圆眼，鼻尖点上自然雀斑。'},
+ {id:2,name:'柔弧眉眼',detail:'保留圆眼，加一笔轻柔的眉弧。'}
 ]
 export const accessories=[
  {id:0,name:'不戴配饰',detail:'利落自然，让衣服做主角。',icon:'check'},
@@ -125,7 +125,7 @@ export const outfitPeriod=o=>o.classic?'经典不限年龄':o.minAge===10?'10–
 
 export const hairstyles=[
  {id:0,name:'短波波',detail:'清爽齐下巴短发，轻轻包住脸颊。'},
- {id:1,name:'低束马尾',detail:'把发尾拢到颈后，利落又放松。'},
+ {id:1,name:'微卷披肩',detail:'发尾自然微卷，轻轻垂到肩头。'},
  {id:2,name:'侧编发',detail:'把一缕头发编到肩边，带一点松弛感。'}
 ]
 export const hairColors=[
@@ -138,5 +138,5 @@ export const makeups=[
  {id:0,name:'素颜',detail:'不加妆容，保留自然气色。',swatch:'#f6d7c0'},
  {id:1,name:'桃杏气色',detail:'淡淡的桃杏色，让双颊显得暖和。',swatch:'#d89583'},
  {id:2,name:'玫瑰晕染',detail:'带一点玫瑰色的柔和晕染。',swatch:'#b96b7d'},
- {id:3,name:'暖金点睛',detail:'用低调的暖金提亮眼周。',swatch:'#bf9363'}
+ {id:3,name:'暖金点睛',detail:'眼周一点暖金，双颊留一点阳光色。',swatch:'#bf9363'}
 ]
