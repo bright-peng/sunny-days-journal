@@ -1,0 +1,28 @@
+.observatory{width:min(94vw,460px);max-height:min(92vh,92dvh);border-radius:22px;background:#fff9ef;color:#62493f}
+.ob-inner{padding:16px}
+.ob-head,.ob-title{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.ob-head h2{margin:.2em 0}.ob-head .eyebrow{font-size:11px}
+.ob-head .round{font-size:22px}
+.ob-levels,.ob-directions,.ob-actions{display:flex;gap:6px;justify-content:center;margin:9px 0}
+.ob-levels button{flex:1;background:#eeeaf4;color:#544774;min-height:44px;border-radius:9px;font-size:14px}
+.ob-levels .current{background:#65587e;color:#fff}
+.ob-title span{color:#694c70;font-weight:650}
+.ob-hint,.ob-progress{font-size:13px;line-height:1.4;margin:6px 0;color:#755b6e}
+.star-grid{display:grid;grid-template-columns:repeat(var(--cells),1fr);gap:4px;width:min(100%,275px);margin:7px auto;padding:6px;background:#392e56;border:2px solid #aa8cb2;border-radius:14px}
+.star-cell{min-height:0;aspect-ratio:1;width:100%;padding:0;border-radius:7px;background:#59466d;color:#fff4d4;font-size:1.25rem;box-shadow:inset 0 0 0 1px #ffffff25}
+.star-cell:disabled{opacity:1}.star-cell.wall{background:#2e2944;color:#9c8fac}
+.star-cell.lamp{background:#6d4b7b;color:#ffdf9e}
+.star-cell.door{background:#336471;color:#f1fcfb}
+.star-cell.foot{box-shadow:inset 0 0 0 2px #e6ac79}
+.star-cell.here{background:#a86e7c;color:#fffaf6;box-shadow:inset 0 0 0 2px #ffdfb8}
+.star-grid:focus-visible,.star-cell:focus-visible{outline:2px solid #ae6455;outline-offset:3px}
+.ob-directions button{min-width:46px;min-height:44px;border-radius:9px;background:#eeeaf4;color:#534666;font-size:21px}
+.ob-actions button{min-height:44px}.ob-progress{min-height:20px;text-align:center}
+@media(max-height:690px){.star-grid{width:min(100%,220px)}.ob-inner{padding:12px}.ob-hint{font-size:12px}}
+.audio-settings{margin:16px 0 4px;padding:11px 13px;border-radius:14px;background:#fbefe3;border:1px solid #ead9c5}
+.audio-settings h3{font-size:16px;margin:0}
+.audio-settings .audio-row{display:grid;grid-template-columns:1fr auto;column-gap:8px}
+.audio-settings .audio-row input{grid-column:1/-1;min-height:35px;padding:0;accent-color:#985a66}
+.audio-settings .audio-check{display:flex;align-items:center;gap:8px;min-height:39px}
+.audio-settings .audio-check input{width:20px;height:20px;display:inline;margin:0;accent-color:#985a66}
+.audio-settings output{font-variant-numeric:tabular-nums;color:#754658}

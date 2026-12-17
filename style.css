@@ -391,3 +391,58 @@ dialog .primary.wide,dialog .outline.wide{margin-top:10px}
  .town-strip .stripstats{flex:none}
  .town-strip .remaining{white-space:normal;max-width:65px;line-height:1.15;flex:none}
 }
+
+/* The opening journal card follows the existing town quest instead of a forced tutorial. */
+.walk-card{--accent:#975345;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:91px;padding:10px 12px;margin:0 0 12px;border-radius:15px;border:1px solid #e7d3be;background:linear-gradient(106deg,#fbf1dd,#fffbf0 74%,#fcf5e7);box-shadow:0 2px 5px #7d51370a;position:relative}
+.walk-card.working{--accent:#3d6f63;background:#f1f7ef;border-color:#d4e2d6}
+.walk-card.ready,.walk-card.done{--accent:#3e6f54;background:#edf5e9;border-color:#d3e2ce}
+.walk-stamp{color:var(--accent);border:2px double currentColor;border-radius:50%;width:45px;height:45px;display:grid;place-items:center;transform:rotate(-10deg);opacity:.85}
+.walk-text .eyebrow{color:var(--accent);font-size:10px;letter-spacing:.13em}
+.walk-text h2{font-size:21px;color:#664c3f;line-height:1.35;margin:2px 0 3px}
+.walk-text p{font-size:12px;line-height:1.55;color:#7d5e51;margin:0}
+.walk-actions{display:flex;align-items:center;gap:6px}
+.walk-actions .pale{min-height:43px;gap:3px;font-size:13px;padding:5px 11px;background:#fffaf1;color:var(--accent);border:1px solid #ccbda2;white-space:nowrap}
+.guide-dismiss,.receipt-hide{width:35px;min-height:35px;color:#875f52;background:#fffaf3;border-radius:10px;flex:none}
+.walk-card .guide-dismiss{border:1px solid #e4d8c9}
+.adult-waypoint,.action-done{display:flex;align-items:center;gap:9px;border:1px solid #d8e4d7;border-radius:13px;padding:10px 12px;background:#f2f8ef;color:#41644e}
+.adult-waypoint{justify-content:space-between;margin-top:10px}
+.adult-waypoint p,.action-done p{font-size:12px;line-height:1.55;margin:2px 0 0}
+.adult-waypoint b,.action-done b{font-size:14px}
+.adult-waypoint .pale{flex:none;font-size:12px;min-height:40px;padding:5px 9px;background:#fffaf2;border:1px solid #d5e0d1}
+.action-done{margin:10px 0}
+.action-done>div{flex:1}
+.success-icon{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#dcebdc;flex:none}
+.action-done .receipt-hide{color:#41644e;background:transparent}
+.stripstats .gauge{padding:5px 6px;border-radius:10px;background:#f7f2ea;display:grid;grid-template-columns:auto auto auto;align-items:center;gap:4px;line-height:1.2}
+.gauge b{font-size:16px;font-variant-numeric:tabular-nums}
+.stripstats .gauge.needs-rest{background:#f8e7de;color:#923f3c}
+.availability{color:#805e49}
+dialog .modalrow h2:focus,.world h1:focus,.world h2:focus,.caption h1:focus{outline:none}
+.world .pale.wide:focus-visible,.walk-actions button:focus-visible,.npc-card:focus-visible{outline-offset:2px}
+.task-tile:focus-visible,.quest-tile:focus-visible{outline-offset:1px}
+@media(max-width:799px){
+ .stripstats{gap:3px}
+ .stripstats .gauge{min-width:32px;grid-template-columns:auto auto;gap:0 2px;padding:2px 4px;font-size:12px}
+ .stripstats .gauge svg{width:12px;height:12px}
+ .stripstats .gauge small{display:block;grid-row:1;grid-column:2;font-size:10px}
+ .stripstats .gauge b{grid-column:1/-1;font-size:14px;line-height:1.2;text-align:center}
+ .walk-card{padding:8px 9px;min-height:80px;gap:8px;margin-bottom:8px}
+ .walk-stamp{width:30px;height:30px}.walk-stamp .icon{width:19px;height:19px}
+ .walk-text h2{font-size:16px;line-height:1.3}.walk-text p{font-size:11px}
+ .walk-actions{align-self:stretch;justify-content:flex-end;padding-top:19px}
+ .walk-actions .pale{min-height:38px;padding:3px 6px;font-size:11px}
+ .walk-card .guide-dismiss{position:absolute;top:2px;right:2px;min-height:28px;width:28px;border:0;background:transparent}
+ .walk-card .guide-dismiss::before{content:'';position:absolute;inset:-4px}
+ .action-done{padding:7px 8px}
+}
+@media(max-width:370px){
+ .walk-stamp{display:none}.walk-card{grid-template-columns:minmax(0,1fr) auto}.walk-actions .pale .icon{display:none}
+ .stripstats .gauge{min-width:28px;padding:2px}.stripstats .gauge small{font-size:9px}.stripstats .gauge b{font-size:13px}
+ .adult-waypoint{align-items:flex-start;flex-direction:column}
+}
+.waypoint-actions{display:flex;gap:5px;flex-wrap:wrap}
+.observatory-call{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:12px;padding:10px 12px;border-radius:14px;background:#edf1fa;border:1px solid #d7dfef;color:#455273}
+.observatory-call small,.observatory-call b{display:block}
+.observatory-call b{font-size:14px}
+.observatory-call .pale{color:#455273;background:#fafbff;border:1px solid #d8e0ef;white-space:nowrap;padding:5px 8px;font-size:12px}
+@media(max-width:370px){.observatory-call{align-items:flex-start;flex-direction:column}}
