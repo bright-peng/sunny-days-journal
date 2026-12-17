@@ -1,7 +1,7 @@
 import {stats,colors,symbols,courses,shifts,careers,outfits,outings,friends,slots,levels,ranks} from './catalog.js?v=town2'
 import {age,phase,date,lesson,grade,ref,goalText,ready,fresh,benefits,blocked,act,choose,purchase,equip,allowance,isFinal,wrap,onward,valid,epilogue,questStep,questState,acceptQuest,deliverQuest} from './life.js?v=town2'
 import {story,eventCount} from './story.js?v=town2'
-import {doll,icon as I} from './art.js?v=town2'
+import {doll,icon as I} from './art.js?v=outfits3'
 import {places,keys,quests,townActions,chats,actionAt,actionMeta} from './town.js?v=town2'
 
 const $=id=>document.getElementById(id)

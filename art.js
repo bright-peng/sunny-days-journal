@@ -1,4 +1,4 @@
-// Original line icons and local illustrated wardrobe sprites.
+// Original line icons and local illustrated outfit cutouts.
 const paths={
  flower:'M12 8C5 0 19 0 12 8M15 10C20 1 26 16 16 13M14 15C24 17 12 28 12 16M10 15C8 25-2 15 8 13M8 11C-2 10 5 0 10 9M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
  book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9h4M5 12h3',
@@ -29,12 +29,12 @@ const paths={
  down:'m6 9 6 6 6-6',left:'m15 5-7 7 7 7',right:'m9 5 7 7-7 7'
 }
 export const icon=(id,size=20)=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+(paths[id]||paths.flower)+'"/></svg>'
-// Each view clips one tile; all twelve outfits share one transparent asset.
+// Each outfit has an isolated transparent image, even in wide thumbnails.
 export function doll(o,age=10){
  const i=Number.isInteger(o?.id)&&o.id>=0&&o.id<12?o.id:0
- const col=i%4,row=Math.floor(i/4)
- return '<svg class="doll" role="img" aria-label="'+o.name+'"'+' viewBox="0 0 208 326" overflow="hidden">'+
+ const file='./assets/outfit-'+String(i).padStart(2,'0')+'.webp'
+ return '<svg class="doll" role="img" aria-label="'+o.name+'" viewBox="0 0 208 326" overflow="hidden">'+
    '<ellipse cx="104" cy="315" rx="64" ry="7" fill="#b77760" opacity=".16"/>'+
-   '<image href="./assets/heroine-wardrobe.webp" width="832" height="960" x="'+(-208*col)+'" y="'+(-320*row)+'"/>'+
+   '<image href="'+file+'" width="208" height="320"/>'+
    '</svg>'
 }
