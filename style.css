@@ -582,3 +582,23 @@ p.style-note .link{display:inline-flex;padding:0 0 0 4px;min-height:32px;font-si
 .makeup-ages button{min-width:0;min-height:36px;border:1px solid #dfcabe;border-radius:9px;font-size:11px;color:#704d43;background:#fffaf4;white-space:nowrap;padding:4px 2px}
 .makeup-ages button.selected{border-color:#ad6e62;color:#7d3c38;background:#f7e4d9;font-weight:700}
 .makeup-age-note{margin:5px 0 10px;color:#785748;font-size:11px;line-height:1.5}
+
+/* Optional next steps belong to the town, not a daily reward checklist. */
+.day-plans{margin:3px 0 12px;padding:12px;border:1px solid #e8dbca;border-radius:15px;background:#fbf5ea}
+.day-plans-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin:0 1px 8px}
+.day-plans-head h2{font-size:17px;line-height:1.25;margin:0;color:#63483f}
+.day-plans-head p{font-size:12px;line-height:1.35;margin:0;color:#765f52}
+.day-plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:7px}
+.day-plan{display:grid;grid-template-columns:32px minmax(0,1fr) 14px;align-items:center;gap:8px;text-align:left;padding:8px 9px;border:1px solid #e5d9cb;border-radius:11px;background:#fffaf4;color:#60463b;width:100%;min-height:52px}
+.day-plan:hover{border-color:#bf9680;background:#fffdf8}
+.day-plan i{display:grid;place-items:center;grid-row:1;border-radius:9px;background:#eee4d1;color:#75563f;width:32px;height:32px}
+.day-plan:nth-child(2) i{color:#4f6d5c;background:#e6ebde}
+.day-plan b,.day-plan small{display:block;line-height:1.35;overflow-wrap:anywhere}
+.day-plan small{font-size:12px;color:#735e50;margin-top:2px}
+.day-recap{list-style:none;margin:0 0 10px;padding:0;border:1px solid #e9dbcf;border-radius:11px}
+.day-recap li{display:flex;align-items:baseline;gap:10px;padding:6px 9px}
+.day-recap li+li{border-top:1px solid #eee3d8}
+.day-recap small{color:#735e50;white-space:nowrap}
+.rest-tags{margin:7px 0 12px}
+.project-picks{margin-top:12px}.project-picks>small{display:block;margin:0 0 8px;color:#735e50}
+.footprint-card{margin:9px 0;border-color:#dbe2cf;background:#f5f7ec}.footprint-card i{background:#e7ebd8;color:#536d53}

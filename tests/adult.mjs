@@ -132,10 +132,16 @@ for(const [project,id] of [[1,14],[2,15],[3,16]]){
    until(s,project===3?66:56)
    flip(s,project===2?1:0)
    assert.equal(s.life.project,project)
-   for(let i=0;i<2;i++){
-     assert(!act(s,ref('adult',2,s.day)).err || s.life.progress[project]===12)
-     assert(!act(s,ref('adult',3,s.day)).err || s.life.progress[project]===12)
-     wrap(s);flip(s)
+   for(const [i,next] of [2,3,14].entries()){
+     const chapter=adultInfo(s).project.chapter
+     assert.equal(chapter.id,next)
+     const v=act(s,ref('adult',next,s.day))
+     assert.equal(v.err,undefined)
+     assert.equal(v.name,chapter.name)
+     assert(v.progress.includes(chapter.memory))
+     assert.match(blocked(s,ref('adult',next,s.day)),/项目下一步|项目已完成|排满/)
+     assertSave(s)
+     if(i===1){wrap(s);flip(s)}
    }
    assert(adultInfo(s).project.complete)
    until(s,lastDay,project===3?{}:{66:1})

@@ -1,12 +1,13 @@
 import {stats,colors,symbols,courses,shifts,careers,outfits,faces,accessories,hairstyles,hairColors,makeups,makeupsFor,makeupStages,makeupStageFor,outfitPeriod,outings,friends,seasons,slots,levels,ranks} from './catalog.js?v=makeupbook'
-import {age,phase,date,lesson,grade,ref,goalText,ready,fresh,benefits,blocked,act,choose,purchase,equip,allowance,isFinal,isYouthFinal,wrap,onward,valid,migrate,epilogue,questStep,questState,acceptQuest,deliverQuest,isAdult,dayLabel,adultInfo,adultActs,adultAt,adultPreview,event,endingType,careerRecord,freshAdult,companionInfo,companionActs,companionAt,talkCompanion,appearance,styleLook,canBuyOutfit,outfitProblem} from './life.js?v=makeupbook'
-import {finales,adultSeason} from './adulthood.js?v=wholelife'
+import {age,phase,date,lesson,grade,ref,goalText,ready,fresh,benefits,blocked,act,choose,purchase,equip,allowance,isFinal,isYouthFinal,wrap,onward,valid,migrate,epilogue,questStep,questState,acceptQuest,deliverQuest,isAdult,dayLabel,adultInfo,adultActs,adultAt,adultPreview,event,endingType,careerRecord,freshAdult,companionInfo,companionActs,companionAt,talkCompanion,appearance,styleLook,canBuyOutfit,outfitProblem,scheduleLabel,restPreview,setProject} from './life.js?v=lifejournal'
+import {finales,adultSeason,adultAction,paths,goals,projectFootprint} from './adulthood.js?v=lifejournal'
 import {doll,portrait,icon as I} from './art.js?v=makeupbook'
 import {places,keys,quests,townActions,chats,actionAt,actionMeta} from './town.js?v=town2'
 import {installGameSound} from './sound.js?v=ramble'
 import {companions} from './companions.js?v=story-rich'
 import {postcards,cardBy,readAlbum,slotOf,finds,keepCard} from './walks.js?v=ramble'
 import {storyArt,storyArtFallback} from './story-art.js?v=storycards'
+import {dayPlans} from './day-plans.js?v=lifejournal'
 
 const $=id=>document.getElementById(id)
 const app=$('app'),dlg=$('dialog'),audio=$('theme')
@@ -114,11 +115,19 @@ function adultPanel(){
  if(!a)return ''
  const metrics=[
   ['moon','我的住处',a.home.name+(a.home.level?' · 改善 '+a.home.level+' 级':''),'go home','回家看看'],
-  ['star','个人项目',a.project.total?a.project.name+' · '+a.project.progress+'/'+a.project.total:'25 岁选择方向','go museum','去科技馆'],
+  ['star','个人项目',a.project.total?a.project.name+' · '+(a.project.complete?'已完成':a.project.chapter?.name):age(s)<25?'25 岁可选':'还没选方向','project-menu','展开项目'],
   ['heart','身边的人',a.relationship.name+' · 相伴 '+a.relationship.care,'go park','去公园'],
   ['leaf','生活节奏',String(a.rhythm)+' / 100','go stadium','去活动']
  ]
  return '<section class="adult-panel"><div class="adult-panel-head"><div><div class="eyebrow">LIFE IN QINGCHUAN</div><h3>'+html(a.phase)+'</h3></div><span>'+html(dayLabel(s))+'</span></div>'+metrics.map(([ic,label,value,cmd,btn])=>B(cmd,I(ic==='leaf'?'run':ic,18)+'<span><small>'+label+'</small><b>'+html(value)+'</b></span><i>'+btn+'</i>','adult-metric')).join('')+'</section>'
+}
+function projectMenu(){
+ if(!s?.life)return
+ if(age(s)<25){modal('个人项目','<p>25 岁时，旧候船室会借给街坊。到那时，可以试一个方向，也可以把这一页留白。</p>'+B('close','记住了','primary wide'));return}
+ const p=adultInfo(s).project,chapter=p.chapter
+ const active=chapter?.complete?'<p class="prose">'+html(chapter.memory)+'</p>':chapter?'<p class="prose">'+html(chapter.desc)+'</p>'+B('plan-action adult '+chapter.id,'去做 · '+html(chapter.name),'primary wide'):'<p>今天不用选。想开始时，可以做共读站、工作室或带教计划。</p>'
+ const cards=paths.slice(1).map((name,i)=>{const id=i+1,progress=s.life.progress[id],locked=id===3&&age(s)<35&&s.life.project!==id;return B('project-pick '+id,'<b>'+html(name)+'</b><span>'+(s.life.project===id?'当前 · ':'')+(locked?'35 岁开放':progress>=goals[id]?'已完成':progress?'保留进度 '+progress+'/'+goals[id]:'还没开始')+'</span>','choice wide',locked||s.life.project===id?'disabled':'')}).join('')
+ modal(p.total?p.name:'个人项目',active+'<div class="project-picks"><small>换方向不会清空已经做过的事，不占时段。</small>'+cards+'</div>'+(p.total?B('project-pick 0','把项目暂时放下','link wide'):'')+B('close','合上手记','link wide'))
 }
 function profile(){
  const coat=outfits[s.wear],scene=lifeArt(age(s))
@@ -128,7 +137,7 @@ function profile(){
 }
 function schedule(){
  const stop=s.today.length===3
- return '<div class="timebar" role="group" aria-label="今日安排，已用 '+s.today.length+' 个时段">'+slots.map((x,i)=>'<div class="slot '+(s.today[i]?'used':s.today.length===i?'active':'')+'"><small>'+x+'</small><strong>'+(s.today[i]?lesson(s,ref(s.today[i].kind,s.today[i].id,s.day)):s.today.length===i?'本时段':'待安排')+'</strong></div>').join('')+B('end',I('moon',16)+(isYouthFinal(s)?'青年小结':isFinal(s)?'退休后记':'结束今天'),stop?'finish go':'finish')+'</div>'
+ return '<div class="timebar" role="group" aria-label="今日安排，已用 '+s.today.length+' 个时段">'+slots.map((x,i)=>'<div class="slot '+(s.today[i]?'used':s.today.length===i?'active':'')+'"><small>'+x+'</small><strong>'+(s.today[i]?scheduleLabel(s,i):s.today.length===i?'本时段':'待安排')+'</strong></div>').join('')+B('end',I('moon',16)+(isYouthFinal(s)?'青年小结':isFinal(s)?'退休后记':'结束今天'),stop?'finish go':'finish')+'</div>'
 }
 const delta=n=>n>0?'+'+n:''+n
 function actionCard(a){
@@ -244,11 +253,11 @@ function move(next,m='local'){
  receipt=null;sound.play(next);close();tab='venue';place=next;mode=m;preview=s.wear;if(m==='shop'){wardrobeView='clothes';wardrobeFilter='stage'}render(true)
 }
 function sign(k,m){
- const v=places[k],done=quests.some(q=>q.to===k&&questState(s,q)==='ready'),fresh=quests.some(q=>q.from===k&&questState(s,q)==='new')
+ const v=places[k],done=quests.some(q=>q.to===k&&questState(s,q)==='ready'),fresh=quests.find(q=>questState(s,q)==='new')?.from===k
  const availableMemory=unfound(k).length>0
  const newBond=buddiesAt(k).some(o=>['new','delivery'].includes(o.status))
- const bubble=done?'◇':fresh?'!':newBond?'♡':availableMemory?'✦':''
- return B('go '+k,'<span class="pin-icon">'+I(v.icon,19)+(bubble?'<i>'+bubble+'</i>':'')+'</span><span>'+ (m==='pin'?v.tag:v.name)+'</span>',m,'style="--x:'+v.x+'%;--y:'+v.y+'%;--pcolor:'+v.color+'" aria-label="进入'+v.name+(done?'，有可交付委托':fresh?'，有新委托':newBond?'，可和伙伴聊聊':availableMemory?'，可发现相片':'')+'"')
+ const bubble=done?'◇':newBond?'♡':fresh?'!':availableMemory?'✦':''
+ return B('go '+k,'<span class="pin-icon">'+I(v.icon,19)+(bubble?'<i>'+bubble+'</i>':'')+'</span><span>'+ (m==='pin'?v.tag:v.name)+'</span>',m,'style="--x:'+v.x+'%;--y:'+v.y+'%;--pcolor:'+v.color+'" aria-label="进入'+v.name+(done?'，有可交付委托':newBond?'，可和伙伴聊聊':fresh?'，有新委托':availableMemory?'，可发现相片':'')+'"')
 }
 const townAvatar=(k,size='')=>{
  const v=places[k],[,,color]=v.npc
@@ -292,9 +301,16 @@ function firstAdult(){
  return isAdult(s)&&s.day<=53?'<section class="adult-waypoint" aria-label="成年生活提示"><div><b>独立生活从两件小事开始</b><p>先打理住处，或者在招工板上看看工作。不会强制入职，也不必马上做长期决定。</p></div>'+'<div class="waypoint-actions">'+B('go home','回家看看','pale')+B('jobboard','看看岗位','pale')+'</div></section>':''
 }
 
+function dayBoard(){
+ if(s.day<=3&&!hideGuide&&questState(s,quests[0])!=='done')return ''
+ const cards=dayPlans(s,keys.flatMap(k=>unfound(k)))
+ if(!cards.length)return ''
+ const icon={quest:'pen',project:'star',friend:'heart',photo:'camera',work:'work',study:'book',rest:'moon'}
+ return '<section class="day-plans" aria-label="今天想怎么过"><div class="day-plans-head"><h2>今天想怎么过？</h2><p>只是提议，不是待办。</p></div><div class="day-plan-grid">'+cards.map(({title,body,command,kind})=>B(command,'<i>'+I(icon[kind]||'star',19)+'</i><span><b>'+html(title)+'</b><small>'+html(body)+'</small></span>'+I('right',15),'day-plan')).join('')+'</div></section>'
+}
 function townMap(){
  const stars=quests.filter(q=>questState(s,q)==='ready').length
- return '<div class="maphead"><div><div class="eyebrow">QINGCHUAN · 城镇漫步</div><h1>晴川小镇</h1><p>今天想去哪里？点地图上的地点进门。</p></div><div class="mapkey" aria-label="地图图例"><span><b>!</b> 新委托</span><span><b>◇</b> 可交付</span><span><b>♡</b> 伙伴</span><span><b>✦</b> 相片</span></div></div>'+postcardGuide()+'<div class="town-map" role="group" aria-label="晴川小镇可探索地图">'+keys.map(k=>sign(k,'pin')).join('')+'<div class="compass" aria-hidden="true">N<br>✧</div></div><div class="town-directory">'+keys.map(k=>sign(k,'loc')).join('')+'</div>'+(stars?'<p class="handoff">有 '+stars+' 件东西等你亲手交付。'+B('tab tasks','查看委托','link')+'</p>':'')+rambleGuide()+firstAdult()+(isAdult(s)?'<div class="life-door">'+B('tab profile','打开人生手记 '+I('next',16),'pale')+'<small>看看住处、个人项目和陪在身边的人。</small></div>':'')
+ return '<div class="maphead"><div><div class="eyebrow">QINGCHUAN · 城镇漫步</div><h1>晴川小镇</h1><p>点地图上的地点进门。</p></div><div class="mapkey" aria-label="地图图例"><span><b>!</b> 新委托</span><span><b>◇</b> 可交付</span><span><b>♡</b> 伙伴</span><span><b>✦</b> 相片</span></div></div>'+postcardGuide()+dayBoard()+'<div class="town-map" role="group" aria-label="晴川小镇可探索地图">'+keys.map(k=>sign(k,'pin')).join('')+'<div class="compass" aria-hidden="true">N<br>✧</div></div><div class="town-directory">'+keys.map(k=>sign(k,'loc')).join('')+'</div>'+(stars?'<p class="handoff">有 '+stars+' 件东西等你亲手交付。'+B('tab tasks','查看委托','link')+'</p>':'')+rambleGuide()+firstAdult()+(isAdult(s)?'<div class="life-door">'+B('tab profile','打开人生手记 '+I('next',16),'pale')+'<small>看看住处、个人项目和陪在身边的人。</small></div>':'')
 }
 function strip(){
  const remaining=3-s.today.length
@@ -391,8 +407,17 @@ function talkWith(id){
  modal(html(o.name)+' · '+html(o.title),'<div class="npc-speaking"><img class="buddy-face" src="./assets/npc-'+companionPicture(o.id)+'.webp" alt=""><div><div class="eyebrow">'+buddyStatus(o)+'</div><p>'+html(o.summary)+'</p></div></div>'+
  (o.instruction?'<p class="subtle">'+html(o.instruction)+'</p>':'')+keepsakes(o)+next+B('close','改天再聊','link wide'))
 }
+function footprintCard(){
+ const f=projectFootprint(s.life,place)
+ return f?B('project-footprint','<i>'+I('flower',19)+'</i><span><b>'+html(f.title)+'</b><small>你留下的东西还在这里。可以看看，不耗时段。</small></span>'+I('right',15),'day-plan footprint-card'):''
+}
+function showFootprint(){
+ const f=tab==='venue'&&projectFootprint(s.life,place)
+ if(!f)return
+ modal(f.title,'<div class="eyebrow">'+places[place].name+' · 你留下的小事</div><p class="prose">'+html(f.detail)+'</p>'+B('close','在这里再坐一会儿','primary wide'))
+}
 function scene(){
- const v=places[place],loc=actionMeta(place).concat(v.groups),mature=isAdult(s),activities=mature?adultActs(s).filter(a=>adultAt(a.id)===place):[]
+ const v=places[place],loc=actionMeta(place).concat(v.groups),mature=isAdult(s),activities=mature?adultActs(s).filter(a=>a.place===place):[]
  const jobs=place==='market'&&mode==='jobs'
  const shop=place==='market'&&mode==='shop'
  const partnerActs=companionActs(s,place)
@@ -404,7 +429,7 @@ function scene(){
  const event=loc.map(([title,kind,list])=>'<section class="venue-section"><h3>'+title+'</h3><div class="actions">'+list.map(i=>actionCard(ref(kind,i,s.day))).join('')+'</div></section>').join('')
  const post=jobs?'<section class="venue-section"><h3>集市招聘板</h3><p class="hint">16 岁可兼职，18 岁可入职。点击岗位看要求，合适的话再去它所在的地方。</p><h4>兼职摊位</h4><div class="actions">'+shifts.map(actionCard).join('')+'</div><h4>正式工作</h4><div class="actions">'+careers.map(actionCard).join('')+'</div></section>':''
  const any=localTasks.some(q=>questState(s,q)==='ready')?'有委托可交付':localTasks.length?'有新委托':'聊会儿'
- return '<div class="venue-head">'+B('tab map',I('left',16)+'小镇地图','outline return')+'<span>'+timeCaption()+' · 走动不耗时</span></div><div class="venue-art '+(mature&&place==='home'?lifeArt(age(s)):v.art)+'" style="--pcolor:'+v.color+'"><div><div class="eyebrow">晴川小镇 · '+v.tag+'</div><h1>'+v.name+'</h1></div>'+photoHotspot()+'</div><p class="venue-intro">'+((mature&&place==='home')?'这间小屋会一点点变成你想要的样子。':v.desc)+'</p>'+receiptLine()+marketButtons+(shop?wardrobe():jobs?post:'<section class="venue-section"><h3>今天遇见了</h3>'+B('npc '+place,townAvatar(place)+'<span class="who"><b>'+v.npc[0]+'</b><small>'+v.npc[1]+'</small></span><span class="speaks">'+any+' '+I('right',15)+'</span>','npc-card wide')+'</section>'+companionVenue()+partnerCards+stars+adultCards+event)
+ return '<div class="venue-head">'+B('tab map',I('left',16)+'小镇地图','outline return')+'<span>'+timeCaption()+' · 走动不耗时</span></div><div class="venue-art '+(mature&&place==='home'?lifeArt(age(s)):v.art)+'" style="--pcolor:'+v.color+'"><div><div class="eyebrow">晴川小镇 · '+v.tag+'</div><h1>'+v.name+'</h1></div>'+photoHotspot()+'</div><p class="venue-intro">'+((mature&&place==='home')?'这间小屋会一点点变成你想要的样子。':v.desc)+'</p>'+receiptLine()+marketButtons+(shop?wardrobe():jobs?post:footprintCard()+'<section class="venue-section"><h3>今天遇见了</h3>'+B('npc '+place,townAvatar(place)+'<span class="who"><b>'+v.npc[0]+'</b><small>'+v.npc[1]+'</small></span><span class="speaks">'+any+' '+I('right',15)+'</span>','npc-card wide')+'</section>'+companionVenue()+partnerCards+stars+adultCards+event)
 }
 function questTile(q,full=false){
  const k=questState(s,q),step=questStep(s,q),ready=k==='ready',done=k==='done',future=k==='locked'
@@ -443,6 +468,8 @@ function handleQuest(q,delivery){
 }
 function residentLine(k){
  const today=timeCaption(), season=rambleSeason(), done=quests.filter(q=>q.to===k&&questState(s,q)==='done').at(-1)
+ const footprint=projectFootprint(s.life,k)
+ if(footprint&&s.day%2===1)return footprint.voice
  if(done&&s.day%2===0)return '我还记得你送来的「'+done.item+'」。有些小事，后来帮了大忙。'
  if(s.energy<=24)return '先坐一会儿吧。'+(k==='home'?'沙发那边是暖的。':'今天没做完的事，过些时候也还在。')
  if(s.free&&k==='home')return '不用看钟。把窗打开一点，听听小镇今天说什么。'
@@ -466,9 +493,10 @@ function talk(k){
 function reply(k,i){
  modal(places[k].npc[0],'<div class="npc-speaking">'+townAvatar(k)+'<p class="prose">'+chats[k][i][1]+'</p></div>'+B('npc '+k,'继续聊聊','primary wide')+B('close','在这里转转','link wide'))
 }
-function actionLocation(a){return a.kind==='bond'?companionAt(a.id):a.kind==='adult'?adultAt(a.id):actionAt(a.kind,a.id)}
+function actionLocation(a){return a.kind==='bond'?companionAt(a.id):a.kind==='adult'?adultAt(a.id,s.life):actionAt(a.kind,a.id)}
 function actionDetail(a){
  if(!a||tab!=='venue'||actionLocation(a)!==place)return
+ a=adultAction(s.life,a)
  const err=blocked(s,a),b=benefits(s,a),v=places[place],quiz=a.kind==='town'
  const reward='<div class="tags">'+[...b.gains.map(([i,p])=>stats[i]+' +'+p),b.money?'零钱 '+delta(b.money):null,b.cost?'体力 '+delta(-b.cost):null,b.joy?'快乐 '+delta(b.joy):null,...(b.extras||[])].filter(Boolean).map(t=>'<span>'+t+'</span>').join('')+'</div>'
  modal(lesson(s,a),'<div class="eyebrow">'+v.name+' · '+(slots[s.today.length]||'今日已满')+'</div><p class="prose">'+(quiz?a.question:a.desc)+'</p>'+reward+(err?'<p class="task-progress">'+err+'</p>'+quickPath(err):quiz?a.options.map((t,i)=>B('answer '+a.id+' '+i,(i+1)+'. '+t,'choice wide')).join(''):B('act '+a.kind+' '+a.id,a.kind==='course'?'开始上课':a.kind==='bond'?'帮她做这件事':a.friend!=null?'一起出发':'就做这件事','primary wide')))
@@ -534,15 +562,17 @@ function perform(a){
  sound.play(benefits(s,a).money>0?'reward':'success');receipt={title:v.name+' · 已完成',summary:v.desc};close();save();render()
  if(s.pending&&v.progress.length)toast(v.progress.join(' · '),true)
  if(!s.pending){
-   if(v.highlight||v.progress.length)modal(v.highlight||'委托进度','<p>'+a.desc+'</p><p class="subtle">'+v.desc+'</p>'+v.progress.map(t=>'<p class="task-progress">'+t+'</p>').join('')+(a.kind==='bond'?B('bond-go '+a.companion,'回去把成果交给她 '+I('next',16),'primary wide')+B('close','先在这儿看看','link wide'):B('close','记在手记里','primary wide')))
+   if(v.highlight||v.progress.length)modal(v.highlight||'委托进度','<p>'+html(v.story)+'</p><p class="subtle">'+v.desc+'</p>'+v.progress.map(t=>'<p class="task-progress">'+t+'</p>').join('')+(a.kind==='bond'?B('bond-go '+a.companion,'回去把成果交给她 '+I('next',16),'primary wide')+B('close','先在这儿看看','link wide'):B('close','记在手记里','primary wide')))
    else toast(v.name+' · '+v.desc)
  }
 }
 function finish(){
- const final=isFinal(s),youth=isYouthFinal(s),rest=3-s.today.length
- if(!final&&!rest){next();return}
+ const final=isFinal(s),youth=isYouthFinal(s),rest=restPreview(s)
+ if(!final&&!rest.free){next();return}
  const work=s.job==null?'不需要先找到正式工作，也可以翻到人生下一篇。':'你的青年职业经历会留在手记里。'
- modal(final?(youth?'写下青年篇小结？':'写下退休后记？'):'结束今天？','<p>'+(final?(youth?work+' 下一章从 23 岁开始。':'今天的选择也会记入回顾，之后还可以继续退休生活。'):'下一页是 '+date({day:s.day+1})+'。今天还有 '+rest+' 个时段，提前休息可补 '+rest*6+' 点快乐。')+'</p>'+B('next',final?(youth?'写下小结':'收好人生手记'):'睡个好觉','primary wide')+B('close','再想想','link wide'))
+ const recap=s.today.length?'<ul class="day-recap" aria-label="今天做过的事">'+s.today.map((_,i)=>'<li><small>'+slots[i]+'</small><b>'+html(scheduleLabel(s,i))+'</b></li>').join('')+'</ul>':''
+ const details=final?'':'<div class="tags rest-tags"><span>体力恢复至 '+rest.energy+'</span>'+(rest.joy?'<span>快乐 +'+rest.joy+'</span>':'')+(rest.pocket?'<span>零钱 +'+rest.pocket+'</span>':'')+(rest.rhythm?'<span>生活节奏 +'+rest.rhythm+'</span>':'')+'</div>'
+ modal(final?(youth?'写下青年篇小结？':'写下退休后记？'):'把今天收进手记？','<p>'+(final?(youth?work+' 下一章从 23 岁开始。':'今天的选择也会记入回顾，之后还可以继续退休生活。'):'接下来是 '+date({day:s.day+1})+'。剩下的 '+rest.free+' 个时段可以留给休息。')+'</p>'+recap+details+B('next',final?(youth?'写下小结':'收好人生手记'):'睡个好觉','primary wide')+B('close','再想想','link wide'))
 }
 function next(){
  const pocket=allowance(s),previous=age(s)
@@ -586,6 +616,25 @@ document.addEventListener('click',e=>{
  case 'guide-hide':hideGuide=true;guidedFlow=false;put(key('guideHidden'),true);render();if(usingKeyboard)pageFocus();break
  case 'guide-show':hideGuide=false;put(key('guideHidden'),false);close();tab='map';render(true);break
  case 'guide-route':guideRoute();break
+ case 'project-menu':projectMenu();break
+ case 'project-footprint':showFootprint();break
+ case 'project-pick':if(setProject(s,i)){save();render();projectMenu()}break
+ case 'plan-action':{
+   const a=s&&ref(x,+y,s.day),where=a&&actionLocation(a)
+   if(where){move(where);actionDetail(a)}
+   break
+ }
+ case 'plan-resident':if(places[x]){move(x);talk(x)}break
+ case 'plan-buddy':{
+   const c=s&&companionInfo(s,i)
+   if(c){move(c.status==='new'?c.place:c.target);if(c.status==='activity')actionDetail(c.action);else talkWith(i)}
+   break
+ }
+ case 'plan-photo':{
+   const c=cardBy(x)
+   if(c&&unfound(c.place).some(p=>p.id===x)){move(c.place);openPhoto(x)}
+   break
+ }
  case 'receipt-hide':receipt=null;render();if(usingKeyboard)pageFocus();break
  case 'saves':saveMenu();break
  case 'new':newGame(x);break

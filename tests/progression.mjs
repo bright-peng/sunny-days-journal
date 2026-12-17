@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {careers,courses,outings,shifts,outfits} from '../catalog.js'
-import {act,age,benefits,blocked,choose,fresh,grade,onward,purchase,ready,valid,wrap} from '../life.js'
+import {act,age,benefits,blocked,canBuyOutfit,choose,fresh,grade,onward,purchase,ready,valid,wrap} from '../life.js'
 
 const reloadable=s=>assert(valid(JSON.parse(JSON.stringify(s))),'Every completed choice must leave a reloadable save')
 const openPage=s=>{if(s.pending) assert(choose(s,0))}
@@ -37,7 +37,10 @@ for(const career of careers) test('从小学走到'+career.name+'的结局',()=>
  assert.equal(s.day,52)
  assert.equal(s.life.youth.id,career.id)
  openPage(s)
- assert(purchase(s,outfits.at(-1).id))
- assert.equal(s.wear,outfits.at(-1).id)
+ const lateLife=outfits.at(-1)
+ assert(!canBuyOutfit(s,lateLife),'a late-life outfit is not available at 23')
+ const available=outfits.find(o=>o.classic&&o.id!==s.wear&&o.price<=s.cash)
+ assert(available&&purchase(s,available.id))
+ assert.equal(s.wear,available.id)
  reloadable(s)
 })

@@ -32,9 +32,67 @@ export const laterActions=[
  action('策划口述史','museum',26,12,0,4,4,'从屋顶电台借来一只录音机，把几段不起眼的生活小事存成声音。','mic',{care:3,progress:4,archive:true,age:50}),
  action('沿河的无目的旅行','park',19,32,-42,2,4,'临时决定不在最热闹的一站下船。河转弯的地方，有座从没见过的小菜园。','camera',{rhythm:8,age:54}),
  action('社区工作日','market',22,12,54,3,4,'用半天照料摊位、整理书和种苗。杜阿姨说剩下的时间不许加班。','work',{care:3,rhythm:4,age:60}),
- action('交接钥匙','museum',20,10,62,3,4,'两把钥匙放在木桌上。写好每一盏灯的开关位置，再请接棒的人添上她自己的那一条。','heart',{progress:3,age:60,care:5})
+ action('交接钥匙','museum',20,10,62,3,4,'两把钥匙放在木桌上。写好每一盏灯的开关位置，再请接棒的人添上她自己的那一条。','heart',{progress:3,age:60,care:5}),
+ action('完成项目最后一步','park',24,11,32,5,4,'带着试做之后的建议，再见一次最早来帮忙的人。','flower',{progress:5,age:25})
 ].map((a,id)=>({...a,id}))
-export const adultAt=id=>laterActions[id]?.place
+// These chapters use the existing numeric progress, so older saves need no migration.
+const projectChapters=[
+ null,
+ [
+ ['为第一本书腾个位置','馆长借来一组矮书架。你把常被借走的那几本放到小朋友伸手就够得着的地方。','矮书架摆好了。最下面的一层故意留空，等人放回自己的书。'],
+ ['邀请街坊来试读','拿着一张借阅卡，请街坊真的借一本书。看看最先让人停下来的地方在哪里。','借阅卡收回来了。孩子问：能不能把读到一半的书也留到明天？'],
+ ['挂上借阅木牌','带上修改后的借阅卡，在河边读完开张前的最后一页，再把木牌挂起来。','第一本书被带走了。墙上的木牌没写“请安静”，它写的是“欢迎回来”。']
+ ],
+ [
+ ['摊开工作室的第一张纸','周馆长借你一张靠窗的长桌。做一个能拿起来给人看的样品，不用先决定它够不够好。','样品右下角还没干。你第一次把名字签在工作室的草稿上。'],
+ ['请人摸一摸样品','把样品带去集市，别急着解释。看第一个拿起来的人会从哪里打开它。','有人从反面打开了它。你把原本打算装饰的那一道折痕改成了入口。'],
+ ['把第一件作品交出去','去河边和第一位试用者见面，把新的样品交给她，留一份初稿给自己。','她把作品真的用起来了。你在旧样品旁边钉了一张纸：“初版，别扔。”']
+ ],
+ [
+ ['写一张能答错的练习纸','第一道题不要写唯一答案。留白够大，让初来的人能画出另一种做法。','那张练习纸左下角留了个空框，学徒在里面画了一只歪歪扭扭的灯。'],
+ ['让学徒先试一次','练习搬到集市的桌边。等学徒自己问一个问题，再告诉她你当年是怎么卡住的。','她用的不是你的办法，但灯亮起来了。桌上没人把那张练习纸收走。'],
+ ['把讲台留给学徒','在河边办一次小课。这回请最早来学的那个人讲，你坐到最后一排。','她给后来的人留了一个能答错的位置。下课后，还给你出了一道题。']
+ ]
+]
+const projectIds=[2,3,14], boundaries=[3,7,12]
+const projectActivity=[
+ null,
+ [ {place:'museum',c:20,money:-12,p:0,n:4,rhythm:0},
+   {place:'park',c:18,money:0,joy:12,p:3,n:4,care:5},
+   {place:'market',c:24,money:28,p:3,n:4,care:4} ],
+ [ {place:'museum',c:27,money:-24,p:1,n:5},
+   {place:'market',c:25,money:48,p:4,n:4,care:0},
+   {place:'home',c:22,money:-16,p:5,n:5,rhythm:6} ],
+ [ {place:'school',c:23,money:0,p:4,n:4,care:2},
+   {place:'market',c:24,money:30,p:5,n:4,care:4},
+   {place:'museum',c:25,money:30,p:4,n:4,care:6} ]
+]
+
+export function projectChapter(l){
+ const row=projectChapters[l?.project]
+ if(!row)return null
+ const progress=l.progress[l.project],stage=boundaries.findIndex(n=>progress<n)
+ if(stage<0)return {complete:true,stage:3,memory:row[2][2]}
+ const [name,desc,memory]=row[stage]
+ return {id:projectIds[stage],stage,name,desc,memory,points:boundaries[stage]-progress,complete:false}
+}
+export const isProjectStep=a=>a?.kind==='adult'&&projectIds.includes(a.id)
+export function adultAction(l,a){
+ if(!isProjectStep(a))return a
+ const chapter=projectChapter(l)
+ if(chapter?.id!==a.id)return a
+ return {...a,...projectActivity[l.project][chapter.stage],name:chapter.name,desc:chapter.desc}
+}
+const projectFootprints=[
+ null,
+ {place:'market',title:'挂着借阅木牌的长凳',detail:'最矮的书格已经空了半排。有人放回一本侦探小说，封面是用旧挂历补的。书里夹着新借阅卡，最后一行写着：“下次我带一本来。”',voice:'挨着摊位的书格又空了一半。借阅木牌你挂得稳，到现在也没被河风吹掉。'},
+ {place:'home',title:'窗台上留下的第一件样品',detail:'初版和试用后改过的那件并排放着。邻居送来另一张纸，上面画了一条歪线：“用了很久才发现，这里刚好能多打开一点。”',voice:'隔壁路过时又夸你那件作品用得顺手。你窗边留着初版，她说下回也想看一眼。'},
+ {place:'museum',title:'留给下一位的半张讲台',detail:'从前那个不敢碰工具的学徒在给两个人示范。她没有抄你的教案，只在黑板角上写着：“先试。答错了也不要把纸扔掉。”',voice:'今天那张桌子不用你守。学徒已经来开灯了，她带来的两个人也都想学。'}
+]
+export function projectFootprint(l,place){
+ return projectFootprints.find((f,i)=>f?.place===place&&l?.progress?.[i]>=goals[i])||null
+}
+export const adultAt=(id,life)=>adultAction(life,laterActions[id])?.place
 export const adultStoryCount=22
 const ch=(title,body,...choices)=>({title,body,choices})
 const c=(label,skill,hint,reply,impact={})=>({label,skill,hint,reply,impact})
@@ -50,7 +108,8 @@ const book={
  c('和朋友约定共用一间客厅',3,'居所：街坊合住 · 陪伴 +8','你们写下合住协议，最后一条是：客厅哪天要安静，可以只把小牌子翻过来。',{home:2,care:8})),
 56:ch('一张属于自己的项目纸','旧候船室借给街坊三个月。你可以做一件独自完成不了但有人想用的东西，也可以试试一件迟迟不好意思称为作品的小东西。',
  c('请街坊把想读的书写下来',3,'长期项目：河边共读站 · 进度 +2','最先写上去的是一本已经找不到封面的旧侦探小说。你开始寻找它。',{project:1,progress:2}),
- c('借窗边做一间小工作室',1,'长期项目：自己的工作室 · 进度 +2','用纸胶带在墙上留了一个空方框。第一件来得早的不是灵感，是下午的光。',{project:2,progress:2})),
+ c('借窗边做一间小工作室',1,'长期项目：自己的工作室 · 进度 +2','用纸胶带在墙上留了一个空方框。第一件来得早的不是灵感，是下午的光。',{project:2,progress:2}),
+ c('先把这页留白',3,'先不选项目 · 陪伴 +4','你帮街坊把窗户撑开。今天有阳光，不一定要给它起个名字。想做的时候，再到手记补上方向。',{care:4})),
 58:ch('桌边有没有另一个杯子','小满见过你很多种过法。有一天她端来两只杯子：“你总替别人留座。你自己想让谁坐过来？”没有谁在催你给答案。',
  c('给老朋友一直留着这个位置',3,'关系：老朋友同行 · 陪伴 +12','你们说好有空就见面，没空便寄很短的信。第一封只有一句：最近什么颜色？',{relation:1,care:12}),
  c('给有好感的人写封短信',4,'关系：亲密伴侣 · 陪伴 +8','她回得不长，却给你留下认真想想的一天。后来你们一起写下边界和愿望。',{relation:2,care:8}),
@@ -58,20 +117,32 @@ const book={
 59:ch('工作不是整页纸','有个合作机会很诱人，也会占去几次本来留给自己的晚上。签字的位置离窗很近，你同时看得见条款和对面亮灯的厨房。',
  c('接下，但把休息天提前写清楚',4,'零钱 +120 · 生活节奏 −8','合同终于不再只规定你要做什么，也写清楚你不必什么时候都在。',{money:120,rhythm:-8}),
  c('让这份工作从下次再开始',2,'生活节奏 +13','你推开房门时天还没黑。原来有人请你做事，和你可以说今天不行，是两件能同时成立的事。',{rhythm:13})),
-60:ch('闷响的一下午','一场忽然来的大雨淹湿了半间场地。你只来得及拖出两样东西：项目的记录，和留着各家电话号码的小本。',
+60:l=>l.project?ch('闷响的一下午','一场忽然来的大雨淹湿了半间场地。你只来得及拖出两样东西：项目的记录，和留着各家电话号码的小本。',
  c('先请街坊来搭手',3,'陪伴 +10 · 项目进度 +2','四个人抬同一张桌子，一边吵方向，一边把它抬过了积水。',{care:10,progress:2}),
- c('退掉今晚的活动，回家休息',2,'生活节奏 +14','天黑之前你已经换了干衣服。项目推迟一天，却不必跟着一整个坏心情一起发酵。',{rhythm:14})),
+ c('退掉今晚的活动，回家休息',2,'生活节奏 +14','天黑之前你已经换了干衣服。项目推迟一天，却不必跟着一整个坏心情一起发酵。',{rhythm:14}))
+ :ch('闷响的一下午','雨水涌到候船室台阶上。隔壁的人在抬桌子，看见你时还腾出一只手来招呼。',
+ c('去帮他们搭把手',3,'陪伴 +10','桌子抬过积水时，谁也没忍住笑了一声。',{care:10}),
+ c('先回家换件干衣服',2,'生活节奏 +14','你把刚晒过的毯子找出来，等雨小了再给隔壁送去。',{rhythm:14})),
 62:ch('三十岁的搬家箱','有朋友来问，要不要换一个更长住的地方。她说，把房子看成一件需要照顾的东西，比把它看成一个正确答案容易。',
  c('把老门牌搬到向阳的小家',5,'居所：向阳小家 · 改善 +1','换了一个地址，留住一块被日光磨白的门牌。这个家第一面装好的是窗帘。',{home:3,level:1}),
  c('跟街坊签一份长期合住协议',3,'居所：街坊合住 · 陪伴 +10','共用的花架放在两个门之间，水壶谁都能用，用完挂回去。',{home:2,care:10})),
-63:ch('第一批用过的人',l=>l.progress[l.project]>=goals[l.project]&&l.project?'等你去收钥匙时，门上已经多了一张别人画的欢迎牌。没有人问你同不同意，你笑了起来。':'开放日的旧便签上，有两句喜欢、四条建议和一个没写完的问号。',
- c('用建议修掉一个不顺手的地方',5,'项目进度 +3','木窗擦亮了。后来回头看，这不是最响亮的一件事，却是最常被用到的一件。',{progress:3}),
- c('给来了的人留一张回信卡',4,'陪伴 +9','每张回信卡都落到了一只不同的手里。有一张很久才回来，背面画了邻镇的街。',{care:9})),
+63:l=>{
+ const progress=l.progress[l.project]
+ if(!l.project)return ch('一张不赶着写完的明信片','候船室的窗台上摆了几张空明信片。有人在上面写计划，有人画窗外经过的船。',
+  c('留给下一个想写的人',3,'陪伴 +9','你只画了一条很浅的横线。想写什么，由收到的人定。',{care:9}),
+  c('画一艘开得很慢的船',1,'生活节奏 +8','画到天黑，船才走过纸页的一半。慢一点也很好。',{rhythm:8}))
+ if(progress<7)return ch('还没寄出去的邀请','手上的东西还在试做。你先写了一张邀请，上面没填日期。',
+  c('再做一点给人看的东西',5,'项目进度 +3','你改出了一个更容易上手的版本。那张邀请先夹在扉页里。',{progress:3}),
+  c('问问街坊哪天愿意来',4,'陪伴 +9','有人回信说，别急着定日子，下回碰面再聊。',{care:9}))
+ return ch('第一批用过的人',progress>=goals[l.project]?'门旁边多了一张别人画的欢迎牌。没人问你同不同意，你笑了起来。':'试过的人留了两句喜欢、四条建议和一个没写完的问号。',
+  c('用建议修掉一个不顺手的地方',5,'项目进度 +3','后来回头看，这不是最响亮的一件事，却是最常被用到的一件。',{progress:3}),
+  c('给来了的人留一张回信卡',4,'陪伴 +9','每张回信卡都落到了一只不同的手里。有一张很久才回来，背面画了邻镇的街。',{care:9}))
+},
 64:ch('做过的事还可以换一种做法','三十二岁时，你又在橱窗前遇到一张招聘纸。只有两项真的不懂，其余许多东西原来都在上个行当做过。',
  c('报名一堂转行课',0,'转行积累 +1 · 学识 +5','不懂的那两项请人划了重点。剩下的，你开始试着给它们换一套名字。',{redirect:1}),
  c('把一件熟悉的事打磨得再好些',5,'项目进度 +3','今天不必证明自己有新方向。旧本里的边角纸，足够再做一个干净的样品。',{progress:3})),
 66:ch('借给年轻人的半张桌子','三十五岁这年，小镇把新学徒名单贴出来。第一位写着“还不知道自己擅长什么”。你认得这个语气。',
- c('接下一份带教计划',4,'长期项目：小镇带教计划 · 进度 +3','安排里空着一段，学徒可以教你一样她会的东西。以前做过的计划也还在本子里。',{project:3,progress:3}),
+ c('接下一份带教计划',4,'长期项目：小镇带教计划','安排里空着一段，学徒可以教你一样她会的东西。以前做过的计划也还在本子里。',{project:3}),
  c('把一周里的一天留给她来问',3,'陪伴 +9 · 保留当前项目','没有先交一叠规矩。你们喝了杯茶，挑一件她最想亲手做的事。',{care:9})),
 68:ch('关系不是同一张表格',l=>l.relation===2?'相伴久了，不是每件事都要一起决定。有一回你们争的是一面墙的颜色，后来发现说的都是“我能有哪一块地方”。':'朋友住得比从前远。有人换了工作，有人要照顾家里，约了三次的饭还没吃成。',
  c('把“可以拒绝”也当成约定',4,'陪伴 +12','后来你们更常见面，并不是变得更有空，而是不用担心一次爽约会变成很长的沉默。',{care:12}),
@@ -109,6 +180,16 @@ const book={
 }
 export const adultKey=day=>book[day]?'a'+day:null
 export function adultEvent(s){
- const entry=book[Number(s.pending?.slice(1))]
- return entry&&{...entry,body:typeof entry.body==='function'?entry.body(s.life):entry.body}
+ const source=book[Number(s.pending?.slice(1))]
+ const l=s.life
+ if(!source||!l)return null
+ const entry=typeof source==='function'?source(l):source
+ const choices=entry.choices.map(p=>{
+   if(!p.impact?.progress)return p
+   const project=p.impact.project??l.project
+   const gain=project?Math.min(p.impact.progress,goals[project]-l.progress[project]):0
+   const hint=p.hint.split(' · ').map(t=>t==='项目进度 +'+p.impact.progress?(gain?'项目进度 +'+gain:''):t==='进度 +'+p.impact.progress?(gain?'进度 +'+gain:''):t).filter(Boolean).join(' · ')
+   return {...p,hint:hint||'写进手记'}
+ })
+ return {...entry,choices,body:typeof entry.body==='function'?entry.body(l):entry.body}
 }

@@ -1,7 +1,7 @@
 import {courses,shifts,careers,outings,outfits,faces,accessories,hairstyles,hairColors,makeups,stats,friends,slots,seasons,levels,ranks} from './catalog.js?v=makeupbook'
 import {story,dayKey} from './story.js?v=town2'
 import {quests,places,townActions} from './town.js?v=town2'
-import {adultAge,adultSeason,adultKey,adultEvent,lastDay,adultDays,initialAdult,laterActions,adultAt,homes,paths,goals,bonds,finales} from './adulthood.js?v=wholelife'
+import {adultAge,adultSeason,adultKey,adultEvent,lastDay,adultDays,initialAdult,laterActions,adultAt,homes,paths,goals,bonds,finales,projectChapter,isProjectStep,adultAction} from './adulthood.js?v=lifejournal'
 import {companions,bondActs,bondInfo,companionAt,companionState,bondEvent,makeConnections,validConnections} from './companions.js?v=story-rich'
 export {adultAt,companionAt}
 
@@ -18,7 +18,8 @@ export const dayLabel=s=>s.free?'退休后 · 自由篇':isAdult(s)?'成年篇 '
 export const event=s=>s.pending?.startsWith('c')?bondEvent(s):s.pending?.startsWith('a')?adultEvent(s):story(s)
 const seasonDay=day=>day<total?day:adultSeason(day)
 
-export const lesson=(s,x)=>x.kind!=='course'?x.name:age(s)<13?x.name:age(s)<18?x.mid:x.late
+export const lesson=(s,x)=>x.kind==='adult'?adultAction(s.life,x).name:x.kind!=='course'?x.name:age(s)<13?x.name:age(s)<18?x.mid:x.late
+export const scheduleLabel=(s,i)=>s.projectsToday?.[i]||lesson(s,ref(s.today[i].kind,s.today[i].id,s.day))
 export const grade=n=>levels.filter(x=>n>=x).length-1
 export const outfit=s=>outfits[s.wear]
 export const ref=(kind,id,day)=>({course:courses,career:careers,shift:shifts,play:outings(seasonDay(day)),town:townActions,adult:laterActions,bond:bondActs})[kind]?.[id]
@@ -47,14 +48,24 @@ export const careerRecord=s=>s.life?.youth||null
 export function adultInfo(s){
  if(!isAdult(s)||!s.life)return null
  const l=s.life,total=goals[l.project],progress=l.progress[l.project]
- return {phase:adultPhase(s),home:{name:homes[l.home],level:l.level},project:{name:paths[l.project],progress,total,complete:total>0&&progress>=total},relationship:{name:bonds[l.relation],care:l.care},rhythm:l.rhythm,retired:l.retired,youth:careerRecord(s),redirect:l.redirect}
+ return {phase:adultPhase(s),home:{name:homes[l.home],level:l.level},project:{name:paths[l.project],progress,total,complete:total>0&&progress>=total,chapter:projectChapter(l)},relationship:{name:bonds[l.relation],care:l.care},rhythm:l.rhythm,retired:l.retired,youth:careerRecord(s),redirect:l.redirect}
 }
-export function adultActs(s){return s.life&&isAdult(s)?laterActions.filter(a=>age(s)>=a.age):[]}
+export function setProject(s,id){
+ if(![0,1,2,3].includes(id)||!s?.life||age(s)<(id===3?35:25)||s.pending||s.ending)return false
+ if(s.life.project===id)return false
+ s.life.project=id
+ note(s,id?'继续写 · '+paths[id]:'把个人项目放一放','已经做过的事都还在手记里，随时可以回来。')
+ return true
+}
+export function adultActs(s){
+ const next=projectChapter(s.life)
+ return s.life&&isAdult(s)?laterActions.filter(a=>age(s)>=a.age&&(!isProjectStep(a)||a.id===next?.id)).map(a=>adultAction(s.life,a)):[]
+}
 const projectPoints=(l,a)=>{
  if(!l.project)return 0
+ if(isProjectStep(a)){const next=projectChapter(l);return next?.id===a.id?next.points:0}
  if(a.mentor)return l.project===3?4:0
  if(a.archive)return l.project===1||l.project===3?4:2
- if(a.id===2&&l.project===2)return 4
  return a.progress||0
 }
 const bounded=(n,min,max)=>Math.max(min,Math.min(n,max))
@@ -87,10 +98,10 @@ const extras=(s,a)=>{
  projectPoints(l,a)>0&&l.progress[l.project]<goals[l.project]?'项目进度 +'+Math.min(projectPoints(l,a),goals[l.project]-l.progress[l.project]):null
  ].filter(Boolean)
 }
-export const adultPreview=(s,a)=>a?.kind==='adult'?extras(s,a).join(' · '):''
+export const adultPreview=(s,a)=>a?.kind==='adult'?extras(s,adultAction(s.life,a)).join(' · '):''
 export function benefits(s,a){
  if(a.kind==='bond')return {cost:a.c,joy:a.joy,money:0,gains:[[a.p,3]],extras:['完成同行，可回去交付']}
- if(a.kind==='adult')return {cost:a.c,joy:a.joy,money:a.money,gains:[[a.p,a.n]],extras:extras(s,a)}
+ if(a.kind==='adult'){a=adultAction(s.life,a);return {cost:a.c,joy:a.joy,money:a.money,gains:[[a.p,a.n]],extras:extras(s,a)}}
  const perk=outfit(s).perk, school=a.kind==='course',play=a.kind==='play'||a.kind==='town',work=a.kind==='career'
  const cost=a.c-(perk==='ease'&&!play?5:0)
  const joy=play?a.joy+(['joy','dream'].includes(perk)?8:0):school?-6:work?-12:-9
@@ -118,8 +129,12 @@ export function blocked(s,a){
    if(a.improve&&l.level>=3)return '居所已修整完成'
    if(a.redirect&&l.redirect>=5)return '转行积累已满'
    if(a.progress&&!a.archive&&!a.care&&!l.project)return '25 岁可选长期项目'
-   if((a.id===2||a.id===3)&&l.project&&l.progress[l.project]>=goals[l.project])return '当前项目已完成'
-   if(a.needProgress&&(!l.project||l.progress[l.project]<a.needProgress))return '先完成样稿，累计 3 项目进度'
+   if(isProjectStep(a)){
+     const next=projectChapter(l)
+     if(!next)return '25 岁可选长期项目'
+     if(next.complete)return '当前项目已完成'
+     if(next.id!==a.id)return '项目下一步：'+next.name
+   }
    if(a.id===13&&(!l.project||l.progress[l.project]<4))return '先推进长期项目至 4 点'
  }else if(a.age&&!ready(s,a))return '能力还差一点'
  const b=benefits(s,a)
@@ -139,6 +154,8 @@ function effects(s,b){
 export function act(s,a){
  const err=blocked(s,a)
  if(err)return {err}
+ const stage=isProjectStep(a)?projectChapter(s.life):null
+ if(stage)a=adultAction(s.life,a)
  const previous=[...shifts,...careers].filter(x=>!ready(s,x))
  const result=effects(s,benefits(s,a))
  let highlight=''
@@ -170,16 +187,18 @@ export function act(s,a){
  }
  const unlocked=previous.filter(x=>ready(s,x))
  if(unlocked.length)highlight+=' 已解锁：'+unlocked.map(x=>x.name).join('、')
- const name=lesson(s,a),desc=result.join(' · ')
- note(s,slots[s.today.length]+' · '+name,a.desc+' '+desc)
+ const name=stage?.name??lesson(s,a),desc=result.join(' · ')
+ if(stage){s.projectsToday??=[];while(s.projectsToday.length<s.today.length)s.projectsToday.push(null);s.projectsToday.push(name)}
+ note(s,slots[s.today.length]+' · '+name,[a.desc,stage?.memory,desc].filter(Boolean).join(' '))
  s.today.push({kind:a.kind,id:a.id})
  const progress=progressQuests(s,a)
+ if(stage){progress.unshift(stage.memory);if(!highlight)highlight=stage.name+' · 完成'}
  if(a.kind==='bond'){
    s.connections[a.companion].phase=2
    const p=companions[a.companion],msg='已完成同行。回'+places[p.place].name+'交给'+p.name+'。'
    progress.push(msg);note(s,'同行进度 · '+p.name,msg)
  }
- return {name,desc,highlight:highlight.trim(),progress}
+ return {name,desc,highlight:highlight.trim(),progress,story:a.desc}
 
 }
 export function choose(s,i){
@@ -249,19 +268,24 @@ export const allowance=s=>s.life?.retired?65:age(s)<13?18:age(s)<16?24:age(s)<18
 export const isYouthFinal=s=>s.day===total-1&&!s.free
 export const isFinal=s=>isYouthFinal(s)||s.day===lastDay&&!s.free
 export const endingType=s=>s.day>=total?'life':'youth'
+export function restPreview(s){
+ const free=3-s.today.length,l=s.life
+ return {free,energy:l?Math.min(100,74+Math.floor(l.rhythm/5)+l.level*3):100,
+   joy:clamp(s.joy+free*6)-s.joy,pocket:allowance(s),rhythm:l?Math.min(100-l.rhythm,free):0}
+}
 export function wrap(s){
  if(s.ending||s.pending)return false
  if(isFinal(s)){
    if(isAdult(s))s.life.retired=true
    s.ending=epilogue(s);return true
  }
- const rest=(3-s.today.length)*6,pocket=allowance(s),l=s.life
+ const {energy,joy,pocket,rhythm}=restPreview(s),l=s.life
  s.day++
  // Long stretches between the represented days leave time to recover.
  // The rhythm and housing meters determine how rested she is on the next playable day.
- s.energy=l?Math.min(100,74+Math.floor(l.rhythm/5)+l.level*3):100
- s.cash+=pocket;s.joy=clamp(s.joy+rest);s.today=[]
- if(l) l.rhythm=Math.min(100,l.rhythm+Math.max(0,rest/6))
+ s.energy=energy
+ s.cash+=pocket;s.joy+=joy;s.today=[];delete s.projectsToday
+ if(l)l.rhythm+=rhythm
  s.pending=s.day<total?dayKey(s.day):s.free?null:adultKey(s.day)
  return true
 }
@@ -271,7 +295,7 @@ export function onward(s){
    const youth=s.ending
    s.ending=null;s.life={...initialAdult(),youth}
    // Finish the final youth day and start the adult calendar without introducing a second save.
-   s.day=total;s.energy=94;s.today=[];s.pending=adultKey(s.day)
+   s.day=total;s.energy=94;s.today=[];delete s.projectsToday;s.pending=adultKey(s.day)
    note(s,'成年篇 · 从二十三岁开始','你把青年篇的那页收好，开始给以后没有安排过的日子腾地方。')
    return true
  }
@@ -328,6 +352,7 @@ export function valid(s){
    &&Array.isArray(s.bonds)&&s.bonds.length===3&&s.bonds.every(x=>str(x,20))
    &&(s.job===null||num(s.job,9))&&Array.isArray(s.owned)&&s.owned.length>0&&s.owned.length<=outfits.length&&s.owned.every(x=>num(x,outfits.length-1))&&new Set(s.owned).size===s.owned.length&&s.owned.includes(s.wear)
    &&Array.isArray(s.today)&&s.today.length<=3&&s.today.every(t=>['course','career','shift','play','town','adult','bond'].includes(t.kind)&&(t.kind!=='adult'||s.life)&&(t.kind!=='bond'||s.connections)&&num(t.id,17)&&!!ref(t.kind,t.id,s.day))
+   &&(s.projectsToday===undefined||Array.isArray(s.projectsToday)&&s.projectsToday.length<=s.today.length&&s.projectsToday.every((t,i)=>t==null||str(t,60)&&isProjectStep(ref(s.today[i].kind,s.today[i].id,s.day))))
    &&Array.isArray(s.log)&&s.log.length<=500&&s.log.every(l=>num(l.day)&&str(l.title,80)&&str(l.body,400)&&(l.legacyDay===undefined||num(l.legacyDay,1e5)))
    &&(s.pending===null||typeof s.pending==='string'&&/^(f[012][012]|d\d{1,2}|a\d{2}|c[012][md])$/.test(s.pending)&&!!event(s)&&(!s.pending.startsWith('a')||s.life&&s.pending===adultKey(s.day))&&(!s.pending.startsWith('c')||s.connections&&((s.pending.endsWith('d')?'delivery':'new')===companionInfo(s,+s.pending[1]).status)))
    &&(s.ending===null||isFinal(s)&&s.pending===null&&s.ending.id===epilogue(s).id&&record(s.ending,18))
