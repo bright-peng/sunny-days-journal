@@ -31,7 +31,7 @@ const paths={
 export const icon=(id,size=20)=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+(paths[id]||paths.flower)+'"/></svg>'
 // Outfit images and heads are isolated assets, never cropped from a visible atlas.
 export const faceStage=age=>age>=45?'mature':age>=18?'adult':'youth'
-const faceLabels=['清透自然','甜杏雀斑','灵动杏眼']
+const faceLabels=['柔和星眸','杏眼雀斑','清爽柳眉']
 const decoLabels=['不戴配饰','雏菊发夹','金框眼镜','蜜桃蝴蝶结','薄荷围巾','珍珠耳饰']
 const decorations=[
  '',
@@ -42,19 +42,60 @@ const decorations=[
  '<g stroke="#b17f6b" stroke-width="1.7"><path d="M66 95v6m76-6v6" fill="none"/><ellipse cx="66" cy="101" rx="4" ry="5.4" fill="#fff6e7"/><ellipse cx="142" cy="101" rx="4" ry="5.4" fill="#fff6e7"/><circle cx="65" cy="99" r="1.1" fill="#fff" stroke="none"/><circle cx="141" cy="99" r="1.1" fill="#fff" stroke="none"/></g>'
 ]
 function idx(n,max){return Number.isInteger(n)&&n>=0&&n<=max?n:0}
+const hairColors=[
+ ['#62392e','#9f654a','#cf8b60'],
+ ['#593024','#8f5640','#c37e56'],
+ ['#9c5f38','#c38557','#e9b978'],
+ ['#303444','#55556a','#88869d']
+]
+const hairNames=['短波波','低束马尾','侧编发']
+const colorNames=['原生发色','深栗棕','蜂蜜茶','墨蓝黑']
+const makeNames=['素颜','桃杏气色','玫瑰晕染','暖金点睛']
+const makeupShapes=[
+ '',
+ '<g fill="#e98e79" opacity=".22"><ellipse cx="77" cy="89" rx="9" ry="5"/><ellipse cx="131" cy="89" rx="9" ry="5"/><path d="M98 101q6 3 12 0-5 4-12 0Z" opacity=".85"/></g>',
+ '<g fill="#c96f90" opacity=".26"><ellipse cx="77" cy="90" rx="10" ry="5"/><ellipse cx="131" cy="90" rx="10" ry="5"/><path d="M98 101q6 2 12 0-6 5-12 0Z" opacity=".9"/><path d="M77 73q8-7 17 0m20 0q8-7 17 0" fill="none" stroke="#bc7192" stroke-width="1.5"/></g>',
+ '<g fill="#f5c882" opacity=".42"><ellipse cx="77" cy="90" rx="8" ry="4"/><ellipse cx="131" cy="90" rx="8" ry="4"/><path d="M77 72q8-7 17 0m20 0q8-7 17 0" fill="none" stroke="#b47e4f" stroke-width="1.4"/><path d="M78 88l1.4 2.2 2.6.6-2.6.6L78 94l-1.4-2.6L74 91l2.6-.6ZM130 88l1.4 2.2 2.6.6-2.6.6L130 94l-1.4-2.6-2.6-.4 2.6-.6Z"/></g>'
+]
+function hairLayers(style,color,stage){
+ if(!style)return {back:'',front:''}
+ const h=color===0&&stage==='mature'?['#69636a','#989094','#c8bcbb']:hairColors[color]
+ const [ink,main,light]=h
+ if(style===1)return {
+   back:'<g aria-hidden="true" stroke="'+ink+'" stroke-width="2"><path fill="'+main+'" d="M135 58C149 60 153 72 154 79c26 6 34 34 28 58-2 8-8 15-17 21 0-10-4-13-8-18-11-12-7-27-9-40-1-12-8-15-18-19Z"/><path d="M153 84c22 23 21 45 15 60m-18-55c10 9 10 23 11 33m-4-38c12 6 18 15 21 33" stroke="'+light+'" stroke-width="3" fill="none" stroke-linecap="round"/></g>',
+   front:'<path d="M150 77q6 5 6 12" stroke="#b26d76" stroke-width="4.2" fill="none" stroke-linecap="round" aria-hidden="true"/>'
+ }
+ const back='<path d="M67 75q-13 7-12 22 1 9 9 17l9-5q-9-13 2-24Z" fill="'+main+'" stroke="'+ink+'" stroke-width="1" aria-hidden="true"/>'
+ const ties=[[63,100],[63,108],[64,116],[66,123],[69,130],[72,137],[75,144],[78,150]]
+ const braid=ties.map(([x,y],i)=>{
+   const w=Math.max(3,5.9-i*.34),d=i%2?1:-1
+   return '<path d="M'+(x-w)+' '+(y-2)+'q'+(w*1.4)+' -5 '+(w*2)+' 0-1 5-'+w+' 9-4-1-'+w+'-7Z" fill="'+main+'" stroke="'+ink+'" stroke-width=".78"/><path d="M'+(x+d*3)+' '+(y-2)+'q'+(-d*2.5)+' 3 '+(-d*5)+' 4" stroke="'+light+'" stroke-width="1.1" opacity=".82" fill="none" stroke-linecap="round"/>'
+ }).join('')
+ return {back,front:'<g aria-hidden="true">'+braid+'<path d="m75 154 7-2 1 3-7 2Z" fill="#bf7f88"/><path d="M80 156q6 0 7 6-3 3-8 0Z" fill="'+main+'" stroke="'+ink+'" stroke-width=".75"/></g>'}
+
+}
+function character(o,age,look){
+ const i=idx(o?.id,39),face=idx(look?.face,2),accessory=idx(look?.accessory,5)
+ const hair=idx(look?.hair,2),color=idx(look?.hairColor,3),makeup=idx(look?.makeup,3)
+ const stage=faceStage(age),file='./assets/outfit-'+String(i).padStart(2,'0')+'.webp'
+ const cut=i<12?113:109
+ const head='./assets/visage-'+stage+'-'+face+(color?'-c'+color:'')+'.webp'
+ const hairArt=hairLayers(hair,color,stage)
+ // Register all painted heads to a common chin and eye position. Hair
+ // silhouette, hair pigment, makeup, and accessory remain independent.
+ const layers=hairArt.back+'<svg x="0" y="'+cut+'" width="208" height="'+(320-cut)+'" viewBox="0 '+cut+' 208 '+(320-cut)+'" aria-hidden="true" overflow="hidden">'+
+   '<image href="'+file+'" width="208" height="320"/></svg>'+
+   '<path d="M94 101h20v13q-9 6-20 0Z" fill="#edbd9e"/>'+
+   '<image href="'+head+'" width="208" height="120"/>'+hairArt.front+makeupShapes[makeup]+decorations[accessory]
+ return {layers,title:[faceLabels[face],hairNames[hair],colorNames[color],makeNames[makeup],decoLabels[accessory]].join('，')}
+}
 export function doll(o,age=10,look){
- const i=idx(o?.id,23),face=idx(look?.face,2),accessory=idx(look?.accessory,5)
- const stage=faceStage(age)
- const file='./assets/outfit-'+String(i).padStart(2,'0')+'.webp'
- const title=(o?.name||'雏菊校服')+'，'+faceLabels[face]+'，'+decoLabels[accessory]
- const start='<svg class="doll" role="img" aria-label="'+title+'" viewBox="0 0 208 326" overflow="hidden">'+
-   '<ellipse cx="104" cy="315" rx="64" ry="7" fill="#b77760" opacity=".14"/>'
- // Legacy child/default face stays pixel-identical if a player has made no changes.
- const legacy=i<12&&stage==='youth'&&face===0
- if(legacy)return start+'<image href="'+file+'" width="208" height="320"/>'+decorations[accessory]+'</svg>'
- const head='./assets/face-'+stage+'-'+face+'.webp',cut=i<12?113:109
- return start+
-   '<svg x="0" y="'+cut+'" width="208" height="'+(320-cut)+'" viewBox="0 '+cut+' 208 '+(320-cut)+'" aria-hidden="true" overflow="hidden"><image href="'+file+'" width="208" height="320"/></svg>'+
-   '<path d="M95 98h18v17q-9 5-18 0Z" fill="#f2c4a7" opacity=".95"/>'+
-   '<image href="'+head+'" width="208" height="120"/>'+decorations[accessory]+'</svg>'
+ const {layers,title}=character(o,age,look)
+ return '<svg class="doll" role="img" aria-label="'+(o?.name||'雏菊校服')+'，'+title+'" viewBox="0 0 208 326" overflow="hidden">'+
+   '<ellipse cx="104" cy="315" rx="64" ry="7" fill="#b77760" opacity=".14"/>'+layers+'</svg>'
+}
+export function portrait(o,age=10,look){
+ const {layers,title}=character(o,age,look)
+ return '<svg class="face-portrait" role="img" aria-label="'+title+'" viewBox="0 0 164 174" overflow="hidden">'+
+ '<svg width="164" height="174" viewBox="22 2 164 174" overflow="hidden">'+layers+'</svg></svg>'
 }

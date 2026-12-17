@@ -1,7 +1,7 @@
-import {stats,colors,symbols,courses,shifts,careers,outfits,faces,accessories,outfitPeriod,outings,friends,seasons,slots,levels,ranks} from './catalog.js?v=wardrobe2'
-import {age,phase,date,lesson,grade,ref,goalText,ready,fresh,benefits,blocked,act,choose,purchase,equip,allowance,isFinal,isYouthFinal,wrap,onward,valid,migrate,epilogue,questStep,questState,acceptQuest,deliverQuest,isAdult,dayLabel,adultInfo,adultActs,adultAt,adultPreview,event,endingType,careerRecord,freshAdult,companionInfo,companionActs,companionAt,talkCompanion,appearance,styleLook,matchesAge,canBuyOutfit,outfitProblem} from './life.js?v=wardrobe2'
+import {stats,colors,symbols,courses,shifts,careers,outfits,faces,accessories,hairstyles,hairColors,makeups,outfitPeriod,outings,friends,seasons,slots,levels,ranks} from './catalog.js?v=stylebook3'
+import {age,phase,date,lesson,grade,ref,goalText,ready,fresh,benefits,blocked,act,choose,purchase,equip,allowance,isFinal,isYouthFinal,wrap,onward,valid,migrate,epilogue,questStep,questState,acceptQuest,deliverQuest,isAdult,dayLabel,adultInfo,adultActs,adultAt,adultPreview,event,endingType,careerRecord,freshAdult,companionInfo,companionActs,companionAt,talkCompanion,appearance,styleLook,canBuyOutfit,outfitProblem} from './life.js?v=stylebook3'
 import {finales,adultSeason} from './adulthood.js?v=wholelife'
-import {doll,icon as I} from './art.js?v=wardrobe2'
+import {doll,portrait,icon as I} from './art.js?v=stylebook3'
 import {places,keys,quests,townActions,chats,actionAt,actionMeta} from './town.js?v=town2'
 import {installGameSound} from './sound.js?v=ramble'
 import {companions} from './companions.js?v=story-rich'
@@ -20,7 +20,7 @@ const slotsData=[0,1,2].map(i=>read(key(i))).map(s=>valid(s)?migrate(s):null)
 let active=read(key('active'),0)
 if(!Number.isInteger(active)||!slotsData[active])active=Math.max(0,slotsData.findIndex(Boolean))
 let s=null,tab='map',mode='shift',journal='notes',limit=12,preview=0,music=false,saveError=false,imported,toastTimer,mustChoose=false
-let wardrobeView='clothes',wardrobeFilter='stage'
+let wardrobeView='clothes',wardrobeFilter='stage',appearanceTab='face'
 let place='school',receipt=null,guidedFlow=false,hideGuide=read(key('guideHidden'),false)===true,modalAnchor=null,usingKeyboard=false
 let seen=read(key('gallery'),[])
 if(!Array.isArray(seen))seen=[]
@@ -78,7 +78,7 @@ function newGame(start='child'){
 const slotOptions=i=>slotsData.map((v,j)=>'<option value="'+j+'" '+(i===j?'selected':'')+'>第 '+(j+1)+' 本 · '+(v?html(v.name)+' / '+date(v):'空白')+'</option>').join('')
 function openSave(i,source){
  active=i;s=migrate(source||slotsData[i]);if(!s)return
- tab='map';mode=age(s)<18?'shift':'career';preview=s.wear;wardrobeView='clothes';wardrobeFilter='stage';place='home';journal='notes';receipt=null;guidedFlow=false;limit=12
+ tab='map';mode=age(s)<18?'shift':'career';preview=s.wear;wardrobeView='clothes';wardrobeFilter='stage';appearanceTab='face';place='home';journal='notes';receipt=null;guidedFlow=false;limit=12
  sound.play('step');save();close();render(true)
 }
 function acceptSave(v,i){
@@ -141,6 +141,34 @@ function actionCard(a){
  return B((work?'detail ':'visitact ')+a.kind+' '+a.id,'<div class="action-name"><span class="badge">'+I(a.icon,21)+'</span><strong>'+title+'</strong><span class="marker">'+extra+'</span></div><div class="gains">'+main+'</div><div class="effect">'+fee+energy+joy+'</div>'+(text?'<small>'+text+'</small>':'')+(locked&&a.age>age(s)?'<small class="availability">'+a.age+' 岁开放</small>':''),'action'+(locked?' locked':'')+(recommended?' rec':'')+(reason&&!work?' low':''),'style="--color:'+(colors[a.p]||'#9d83ba')+'" title="'+a.desc+'"')
 }
 function figure(o,look=appearance(s)){return doll(o,age(s),look)}
+const appearanceSections=[
+ {id:'face',name:'面容',group:'可选面容',choices:faces},
+ {id:'hair',name:'发型',group:'可选发型',choices:hairstyles},
+ {id:'hairColor',name:'发色',group:'可选发色',choices:hairColors},
+ {id:'makeup',name:'妆容',group:'可选妆容',choices:makeups}
+]
+function faceStudio(o,look){
+ const section=appearanceSections.find(x=>x.id===appearanceTab)||appearanceSections[0]
+ const {id:field,choices}=section,choice=choices[look[field]]
+ const ageName=age(s)<18?'童年':age(s)<45?'成年':'熟龄'
+ const tabs='<div class="appearance-tabs" role="group" aria-label="试妆台分类">'+appearanceSections.map(item=>
+   B('appearance-tab '+item.id,item.name,item.id===field?'selected':'','aria-pressed="'+(item.id===field)+'"')).join('')+'</div>'
+ return '<section class="face-studio" aria-labelledby="face-studio-label">'+
+  '<div class="face-studio-head"><div><div class="eyebrow">PORTRAIT STUDIO</div><h3 id="face-studio-label">试妆台</h3></div><span class="face-tag">'+ageName+' · 近距离预览</span></div>'+tabs+
+  '<div class="face-studio-body"><figure class="face-frame"><div class="face-glass">'+portrait(o,age(s),look)+'</div><figcaption><small>当前'+section.name+'</small><b>'+choice.name+'</b></figcaption></figure>'+
+  '<div class="face-options" role="group" aria-label="'+section.group+'">'+choices.map(item=>{
+   const active=look[field]===item.id,swatch=item.swatch?'<i class="face-swatch" style="--swatch:'+item.swatch+'"></i>':''
+   return B('style '+field+' '+item.id,'<span class="face-bust" aria-hidden="true">'+portrait(o,age(s),{...look,[field]:item.id})+swatch+'</span><span class="face-copy"><b>'+item.name+'</b><small>'+item.detail+'</small></span><span class="face-check" aria-hidden="true">'+(active?I('check',15):'')+'</span>',active?'selected':'','aria-pressed="'+active+'" aria-label="'+item.name+'，'+item.detail+'"')
+  }).join('')+'</div></div><p class="face-footer">'+I('info',15)+' 面容、发型、发色和妆容互不覆盖，随时免费调整。</p></section>'
+}
+const wardrobeSeries=[
+ {id:'youth',short:'童年',title:'童年 · 10 岁起',match:o=>o.minAge===10&&!o.classic},
+ {id:'adult',short:'成年',title:'成年 · 18 岁起',match:o=>o.minAge===18},
+ {id:'mature',short:'熟龄',title:'熟龄 · 45 岁起',match:o=>o.minAge===45},
+ {id:'retired',short:'晚年',title:'晚年 · 60 岁起',match:o=>o.minAge===60},
+ {id:'classic',short:'经典',title:'经典 · 不限年龄',match:o=>o.classic}
+]
+
 function wardrobe(){
  const market=tab==='venue'&&place==='market'
  const look=appearance(s),stage=age(s)<18?'童年系列':age(s)<45?'成年系列':age(s)<60?'熟龄系列':'退休时光'
@@ -150,14 +178,15 @@ function wardrobe(){
  const canOwn=owned(current),purchaseReason=outfitProblem(s,current.id),isLocked=!canOwn&&!canBuyOutfit(s,current)
  const ageTip=isLocked?'现在可以先试穿，'+current.minAge+' 岁起可购买。':outfitPeriod(current)+(current.classic?'':'推荐')+' · 换装不消耗时段'
  const styleNames=[faces[look.face].name,accessories[look.accessory].name]
- const switches='<div class="style-tabs" role="group" aria-label="造型分类">'+[['clothes','衣装','dress'],['face','捏脸','heart'],['accessory','配饰','star']].map(([id,name,icon])=>B('wardrobe-view '+id,I(icon,17)+name,wardrobeView===id?'selected':'','aria-pressed="'+(wardrobeView===id)+'"')).join('')+'</div>'
+ const switches='<div class="style-tabs" role="group" aria-label="造型分类">'+[['clothes','衣装','dress'],['face','造型','heart'],['accessory','配饰','star']].map(([id,name,icon])=>B('wardrobe-view '+id,I(icon,17)+name,wardrobeView===id?'selected':'','aria-pressed="'+(wardrobeView===id)+'"')).join('')+'</div>'
  const head='<div class="board-title wardrobe-head"><div><div class="eyebrow">晴川造型手记</div><h3>'+(market?'河畔试衣间':'我的衣橱')+'</h3></div><small>'+stage+' · '+s.owned.length+' 套已拥有</small></div>'+switches
- if(wardrobeView!=='clothes'){
-   const field=wardrobeView==='face'?'face':'accessory',options=field==='face'?faces:accessories,worn=look[field]
-   const now=age(s),suggested=field==='accessory'?(now<18?[1,3]:now<45?[2,4]:[2,4,5]):[]
-   const cards='<div class="styling-options '+field+'" role="group" aria-label="'+(field==='face'?'可选面容':'可选配饰')+'">'+options.map(item=>
-     B('style '+field+' '+item.id,'<div class="style-thumb">'+figure(base,{...look,[field]:item.id})+'</div><b>'+item.name+'</b><small>'+(worn===item.id?'正在使用':suggested.includes(item.id)?'阶段推荐 · '+item.detail:item.detail)+'</small>',worn===item.id?'chosen':'','aria-pressed="'+(worn===item.id)+'" aria-label="'+item.name+'，'+item.detail+'"')).join('')+'</div>'
-   return head+'<div class="tryon dresser-preview"><div class="mirror">'+figure(base)+'</div><div class="fitting"><div class="eyebrow">'+(field==='face'?'FACE STUDIO · 捏脸':'ACCESSORIES · 配饰')+'</div><h3>'+options[worn].name+'</h3><p>'+options[worn].detail+'</p><small>点选即换上，无需花钱、不耗时段。</small></div></div>'+cards
+ if(wardrobeView==='face')return head+faceStudio(base,look)
+ if(wardrobeView==='accessory'){
+   const worn=look.accessory
+   const now=age(s),suggested=now<18?[1,3]:now<45?[2,4]:[2,4,5]
+   const cards='<div class="styling-options accessory" role="group" aria-label="可选配饰">'+accessories.map(item=>
+     B('style accessory '+item.id,'<div class="style-thumb">'+figure(base,{...look,accessory:item.id})+'</div><b>'+item.name+'</b><small>'+(worn===item.id?'正在使用':suggested.includes(item.id)?'阶段推荐 · '+item.detail:item.detail)+'</small>',worn===item.id?'chosen':'','aria-pressed="'+(worn===item.id)+'" aria-label="'+item.name+'，'+item.detail+'"')).join('')+'</div>'
+   return head+'<div class="tryon dresser-preview"><div class="mirror">'+figure(base)+'</div><div class="fitting"><div class="eyebrow">ACCESSORIES · 配饰</div><h3>'+accessories[worn].name+'</h3><p>'+accessories[worn].detail+'</p><small>点选即换上，无需花钱、不耗时段。</small></div></div>'+cards
  }
  const action=s.wear===current.id?B('buy '+current.id,I('check',16)+' 正在穿','pale','disabled')
    :canOwn?B('buy '+current.id,'换上这套','primary')
@@ -173,11 +202,16 @@ function wardrobe(){
    const img=figure(o)
    return B('preview '+o.id,'<span class="closet-card-img">'+img+(locked?'<i>'+I('lock',13)+'</i>':'')+'</span><b>'+o.name+'</b><small>'+status+'</small>',(preview===o.id?'chosen ':'')+(locked?'unavailable':''),'aria-pressed="'+(preview===o.id)+'" aria-label="试穿'+o.name+'，'+status+'"')
  }
- const group=(title,list)=>list.length?'<section class="outfit-group"><h4>'+title+'</h4><div class="closet">'+list.map(itemCard).join('')+'</div></section>':''
+ const group=(title,list,id='owned')=>list.length?'<section class="outfit-group" id="series-'+id+'"><div class="series-title"><h4 tabindex="-1">'+title+'</h4><span>'+list.length+' 套</span></div><div class="closet">'+list.map(itemCard).join('')+'</div></section>':''
  let catalog
  if(!market||wardrobeFilter==='mine')catalog=group('已经收进行李的衣装',outfits.filter(owned))
- else if(wardrobeFilter==='all')catalog=group('童年 · 10–17 岁',outfits.filter(o=>o.minAge===10&&!o.classic))+group('成年 · 18–44 岁',outfits.filter(o=>o.minAge===18))+group('熟龄 · 45 岁起',outfits.filter(o=>o.minAge>=45))+group('经典 · 不限年龄',outfits.filter(o=>o.classic))
- else catalog=(age(s)>=60?group(stage,outfits.filter(o=>o.minAge===60))+group('熟龄 · 45 岁起',outfits.filter(o=>o.minAge===45)):group(stage,outfits.filter(o=>matchesAge(s,o))))+group('经典 · 不限年龄',outfits.filter(o=>o.classic))
+ else if(wardrobeFilter==='all')catalog='<div class="series-nav" role="group" aria-label="快速跳到系列">'+wardrobeSeries.map(g=>B('series '+g.id,g.short,'series-link','aria-controls="series-'+g.id+'"')).join('')+'</div>'+wardrobeSeries.map(g=>group(g.title,outfits.filter(g.match),g.id)).join('')
+ else{
+   const now=age(s)
+   const shown=wardrobeSeries.filter(g=>g.id==='classic'||g.id===(now<18?'youth':now<45?'adult':now<60?'mature':'retired'))
+   catalog=shown.map(g=>group(g.id==='classic'?g.title:stage,outfits.filter(g.match),g.id)).join('')
+   if(age(s)>=60)catalog=group(stage,outfits.filter(o=>o.minAge===60),'retired')+group('熟龄 · 45 岁起',outfits.filter(o=>o.minAge===45),'mature')+group('经典 · 不限年龄',outfits.filter(o=>o.classic),'classic')
+ }
  return head+'<div class="tryon dresser-preview"><div class="mirror">'+figure(current)+'</div><div class="fitting"><div class="eyebrow">'+(s.wear===current.id?'今日穿搭':canOwn?'从衣橱试穿':'试衣镜预览')+'</div><h3>'+current.name+'</h3><p>'+current.desc+'</p><small class="style-note">'+ageTip+'</small><small class="style-current">'+styleNames.join(' · ')+'</small>'+action+accessibleBuy+'</div></div>'+filters+catalog
 }
 const youthTitles=[...careers.map(c=>c.title),'我们的小镇','会走路的衣橱','慢慢生活的人','还没写完的答案']
@@ -585,12 +619,21 @@ document.addEventListener('click',e=>{
  case 'wardrobe-view':
    if(!['clothes','face','accessory'].includes(x))break
    wardrobeView=x;render();break
+ case 'appearance-tab':
+   if(!appearanceSections.some(item=>item.id===x))break
+   appearanceTab=x;render();break
+ case 'series':{
+   if(!wardrobeSeries.some(item=>item.id===x))break
+   const section=$('series-'+x)
+   if(section){section.scrollIntoView({block:'start'});if(usingKeyboard)section.querySelector('h4').focus({preventScroll:true})}
+   break
+ }
  case 'closet-filter':
    if(!['stage','all','mine'].includes(x))break
    wardrobeFilter=x;render();break
  case 'style':{
    if(!styleLook(s,x,+y))break
-   const selected=x==='face'?faces[+y]:accessories[+y]
+   const selected=x==='accessory'?accessories[+y]:appearanceSections.find(item=>item.id===x).choices[+y]
    save();sound.play('wardrobe');render();toast('造型已更新：'+selected.name);break
  }
  case 'preview':preview=i;render();if(document.querySelector('.tryon')?.getBoundingClientRect().top<0)document.querySelector('.tryon').scrollIntoView({block:'center'});break

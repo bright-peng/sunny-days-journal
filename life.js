@@ -1,4 +1,4 @@
-import {courses,shifts,careers,outings,outfits,faces,accessories,stats,friends,slots,seasons,levels,ranks} from './catalog.js?v=wardrobe2'
+import {courses,shifts,careers,outings,outfits,faces,accessories,hairstyles,hairColors,makeups,stats,friends,slots,seasons,levels,ranks} from './catalog.js?v=stylebook3'
 import {story,dayKey} from './story.js?v=town2'
 import {quests,places,townActions} from './town.js?v=town2'
 import {adultAge,adultSeason,adultKey,adultEvent,lastDay,adultDays,initialAdult,laterActions,adultAt,homes,paths,goals,bonds,finales} from './adulthood.js?v=wholelife'
@@ -234,10 +234,12 @@ export function purchase(s,id){
  s.cash-=o.price;s.owned.push(id);s.wear=id;note(s,'新衣 · '+o.name,'零钱 −'+o.price+' · '+o.desc);return true
 }
 export function equip(s,id){if(!s.ending&&!s.pending&&s.owned.includes(id)){s.wear=id;return true}return false}
-export const appearance=s=>s?.look??{face:0,accessory:0}
-const lookOptions={face:faces,accessory:accessories}
+const lookOptions={face:faces,accessory:accessories,hair:hairstyles,hairColor:hairColors,makeup:makeups}
+const validLookOption=(kind,id)=>Object.hasOwn(lookOptions,kind)&&Number.isInteger(id)&&id>=0&&id<lookOptions[kind].length
+export const appearance=s=>Object.fromEntries(Object.keys(lookOptions).map(kind=>[kind,validLookOption(kind,s?.look?.[kind])?s.look[kind]:0]))
+const validLook=l=>l&&typeof l==='object'&&!Array.isArray(l)&&Object.entries(l).every(([k,v])=>validLookOption(k,v))
 export function styleLook(s,kind,id){
- if(!s||s.ending||s.pending||!Object.hasOwn(lookOptions,kind)||!Number.isInteger(id)||!lookOptions[kind][id])return false
+ if(!s||s.ending||s.pending||!validLookOption(kind,id))return false
  const old=appearance(s)
  if(old[kind]===id)return true
  s.look={...old,[kind]:id}
@@ -330,7 +332,7 @@ export function valid(s){
    &&(s.pending===null||typeof s.pending==='string'&&/^(f[012][012]|d\d{1,2}|a\d{2}|c[012][md])$/.test(s.pending)&&!!event(s)&&(!s.pending.startsWith('a')||s.life&&s.pending===adultKey(s.day))&&(!s.pending.startsWith('c')||s.connections&&((s.pending.endsWith('d')?'delivery':'new')===companionInfo(s,+s.pending[1]).status)))
    &&(s.ending===null||isFinal(s)&&s.pending===null&&s.ending.id===epilogue(s).id&&record(s.ending,18))
    &&(s.last===undefined||str(s.last,40))
-   &&(s.look===undefined||s.look&&num(s.look.face,faces.length-1)&&num(s.look.accessory,accessories.length-1))
+   &&(s.look===undefined||validLook(s.look))
    &&(s.connections===undefined||validConnections(s))
    &&(s.town===undefined||Array.isArray(s.town)&&s.town.length===quests.length&&s.town.every((step,i)=>num(step,quests[i].needs.length+2)&&(step===0||age(s)>=quests[i].age)))
  }catch{return false}

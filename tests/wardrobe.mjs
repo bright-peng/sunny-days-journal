@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {outfits,faces,accessories,outfitPeriod} from '../catalog.js'
+import {outfits,faces,accessories,hairstyles,hairColors,makeups,outfitPeriod} from '../catalog.js'
 import {fresh,freshAdult,advanceAge,age,choose,valid,wrap,canBuyOutfit,outfitProblem,purchase,equip,appearance,styleLook,benefits,ref} from '../life.js'
 
 function at(ageWanted){
@@ -19,15 +19,15 @@ function restored(s){
  return copy
 }
 test('经典衣装和存档编号不动；新衣装按年龄解锁，旧系列一直保留',()=>{
- assert.equal(outfits.length,24)
- assert.equal(new Set(outfits.map(x=>x.name)).size,24)
+ assert.equal(outfits.length,40)
+ assert.equal(new Set(outfits.map(x=>x.name)).size,40)
  assert.equal(outfits[0].name,'雏菊校服')
  assert.equal(outfits[11].name,'星河漫游')
  assert(outfits.slice(0,12).every(x=>x.classic))
  for(const [years,ids] of [[[10,17],[12,13,14,15]],[[18,22,23,42],[12,13,14,15,16,17,18,19]],[[46,58],[12,13,14,15,16,17,18,19,20,21]],[[60,65],[12,13,14,15,16,17,18,19,20,21,22,23]]]){
    for(const y of years){
       const s=at(y)
-      assert.deepEqual(outfits.slice(12).filter(o=>canBuyOutfit(s,o)).map(o=>o.id),ids)
+      assert.deepEqual(outfits.slice(12,24).filter(o=>canBuyOutfit(s,o)).map(o=>o.id),ids)
    }
  }
  assert.match(outfitPeriod(outfits[22]),/60 岁/)
@@ -63,14 +63,14 @@ test('旧衣换穿不受年龄限制，过季后依然可读档；重复购买�
 })
 test('面容和配饰独立保存、免费、不影响衣服加成及体力时段',()=>{
  const s=fresh()
- assert.deepEqual(appearance(s),{face:0,accessory:0})
+ assert.deepEqual(appearance(s),{face:0,accessory:0,hair:0,hairColor:0,makeup:0})
  assert.equal(s.look,undefined)
  const basic=benefits(s,ref('course',0,s.day))
  for(const f of faces){
    assert(styleLook(s,'face',f.id))
    for(const a of accessories){
      assert(styleLook(s,'accessory',a.id))
-     assert.deepEqual(appearance(restored(s)),{face:f.id,accessory:a.id})
+     assert.deepEqual(appearance(restored(s)),{face:f.id,accessory:a.id,hair:0,hairColor:0,makeup:0})
      assert.deepEqual(benefits(s,ref('course',0,s.day)),basic)
      assert.deepEqual(s.today,[])
      assert.equal(s.cash,100)
@@ -81,7 +81,7 @@ test('面容和配饰独立保存、免费、不影响衣服加成及体力时�
 })
 test('拒绝超范围面容配饰与不属于衣橱的换上操作',()=>{
  const s=fresh()
- assert(!styleLook(s,'makeup',0))
+ assert(!styleLook(s,'brows',0))
  assert(!styleLook(s,'face',3))
  assert(!styleLook(s,'accessory',6))
  assert(!styleLook(s,'accessory','5'))
@@ -89,5 +89,51 @@ test('拒绝超范围面容配饰与不属于衣橱的换上操作',()=>{
  assert(valid(s))
  assert(!valid({...s,look:{face:2,accessory:999}}))
  assert(!valid({...s,owned:[0,0]}))
- assert(!valid({...s,owned:[0,24]}))
+ assert(!valid({...s,owned:[0,40]}))
+})
+
+
+test('16 套新增衣装逐组解锁，早期衣装以后依然可以买',()=>{
+ const ranges=[{from:24,at:10,eligible:10},{from:28,at:18,eligible:18},{from:32,at:45,eligible:46},{from:36,at:60,eligible:60}]
+ for(const {from,at:unlockAge,eligible} of ranges){
+    for(let id=from;id<from+4;id++){
+      const o=outfits[id]
+      assert.equal(o.minAge,unlockAge)
+      if(unlockAge>10){const previous=at(unlockAge===45?42:unlockAge===60?58:17);assert(!purchase(previous,id))}
+      const s=at(eligible),cash=s.cash
+      assert(purchase(s,id))
+      assert.equal(s.cash,cash-o.price)
+      assert.equal(restored(s).wear,id)
+      assert(purchase(at(65),id))
+    }
+ }
+ const s=at(60)
+ assert(purchase(s,26))
+ assert(purchase(s,30))
+ assert(purchase(s,33))
+ assert(purchase(s,39))
+ assert.equal(restored(s).owned.length,5)
+})
+
+test('旧的二字段造型无需迁移；发型、发色与妆容可独立切换并随存档恢复',()=>{
+ const s=fresh()
+ s.look={face:1,accessory:5}
+ assert.deepEqual(appearance(restored(s)),{face:1,accessory:5,hair:0,hairColor:0,makeup:0})
+ const initial=benefits(s,ref('course',0,s.day))
+ for(const h of hairstyles){
+    assert(styleLook(s,'hair',h.id))
+    for(const k of hairColors){
+       assert(styleLook(s,'hairColor',k.id))
+       for(const m of makeups){
+          assert(styleLook(s,'makeup',m.id))
+          assert.deepEqual(appearance(restored(s)),{face:1,accessory:5,hair:h.id,hairColor:k.id,makeup:m.id})
+       }
+    }
+ }
+ assert.equal(s.cash,100);assert.equal(s.energy,100);assert.equal(s.today.length,0)
+ assert.deepEqual(benefits(s,ref('course',0,s.day)),initial)
+ for(const [key,bad] of [['hair',3],['hairColor',4],['makeup',-1],['hair',2.5],['hairColor','1']]){
+   assert(!styleLook(s,key,bad))
+   assert(!valid({...s,look:{...s.look,[key]:bad}}))
+ }
 })

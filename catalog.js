@@ -88,14 +88,30 @@ const clothes=[
  ['银杏长衣',355,'#ad8261','#845a41','#e8d4ba','vest','ease','学习、工作少耗 5 体力',45,Infinity],
  ['旅行针织',310,'#897fb0','#4d6f8a','#eee4f3','vest','joy','出游快乐 +8',45,Infinity],
  ['阳台园丁',240,'#85a18a','#debb64','#f0efdc','apron',5,'巧手主课 +2',60,Infinity],
- ['退休茶会',455,'#944f63','#d9ae8c','#f4dad6','dress',3,'亲和主课 +2',60,Infinity]
+ ['退休茶会',455,'#944f63','#d9ae8c','#f4dad6','dress',3,'亲和主课 +2',60,Infinity],
+ ['雨后球场',62,'#d9787b','#57677b','#faf0df','sport',2,'体魄主课 +2',10,17],
+ ['格纹图书日',78,'#a87650','#6b4939','#f1e0c5','vest',0,'学识主课 +2',10,17],
+ ['樱花短斗篷',97,'#dda4ad','#75a694','#fff5dd','dress',3,'亲和主课 +2',10,17],
+ ['星星睡衣',85,'#778fc2','#eec871','#e6ebfa','sport','joy','出游快乐 +8',10,17],
+ ['漫游旅行装',218,'#697857','#465b78','#efe5d6','vest','ease','学习、工作少耗 5 体力',18,44],
+ ['木槿长裙',256,'#ad7c94','#945e72','#fae3eb','dress',3,'亲和主课 +2',18,44],
+ ['展览策展人',340,'#4f3c5d','#c49d72','#e6dfe9','vest','pay','工作收入 +20%',18,44],
+ ['午后海风',210,'#7999b4','#7daf9d','#fff6e4','sailor','joy','出游快乐 +8',18,44],
+ ['秋日书店',285,'#a76646','#77543e','#ead4b9','vest',0,'学识主课 +2',45,Infinity],
+ ['街坊合唱',318,'#495c75','#d19f58','#f5ecda','vest',4,'表达主课 +2',45,Infinity],
+ ['暮色长衫',390,'#8f475a','#b28c66','#e7c6ca','dress','ease','学习、工作少耗 5 体力',45,Infinity],
+ ['花市周末',260,'#ad7785','#54768f','#f4ddd9','vest','joy','出游快乐 +8',45,Infinity],
+ ['晨光太极',280,'#899274','#bac191','#f3eed9','sport',2,'体魄主课 +2',60,Infinity],
+ ['听雨针织',365,'#58688a','#a994b6','#e9ddec','vest','ease','学习、工作少耗 5 体力',60,Infinity],
+ ['老友春游',335,'#4d8b87','#a9bbaa','#f0e4cd','vest',3,'亲和主课 +2',60,Infinity],
+ ['雪夜围炉',380,'#ca7770','#838462','#f6dcd2','vest','joy','出游快乐 +8',60,Infinity]
 ]
 export const outfits=clothes.map(([name,price,base,trim,top,style,perk,desc,minAge=10,maxAge=Infinity],id)=>({id,name,price,base,trim,top,style,perk,desc,minAge,maxAge,classic:id<12}))
 
 export const faces=[
- {id:0,name:'清透自然',detail:'柔和眼神，保留原本的气色。'},
- {id:1,name:'甜杏雀斑',detail:'圆圆的眼睛和小发束，鼻尖有几粒雀斑。'},
- {id:2,name:'灵动杏眼',detail:'杏眼微微上扬，配侧分盘发。'}
+ {id:0,name:'柔和星眸',detail:'圆润的眼尾，神情温和。'},
+ {id:1,name:'杏眼雀斑',detail:'杏形眼睛，鼻尖几点淡雀斑。'},
+ {id:2,name:'清爽柳眉',detail:'眉线轻扬，眼神更清爽。'}
 ]
 export const accessories=[
  {id:0,name:'不戴配饰',detail:'利落自然，让衣服做主角。',icon:'check'},
@@ -106,3 +122,21 @@ export const accessories=[
  {id:5,name:'珍珠耳饰',detail:'两颗小小的亮点，走路时跟着摇。',icon:'star'}
 ]
 export const outfitPeriod=o=>o.classic?'经典不限年龄':o.minAge===10?'10–17 岁':o.minAge===18?'18–44 岁':o.minAge===45?'45 岁起':'60 岁起'
+
+export const hairstyles=[
+ {id:0,name:'短波波',detail:'清爽齐下巴短发，轻轻包住脸颊。'},
+ {id:1,name:'低束马尾',detail:'把发尾拢到颈后，利落又放松。'},
+ {id:2,name:'侧编发',detail:'把一缕头发编到肩边，带一点松弛感。'}
+]
+export const hairColors=[
+ {id:0,name:'原生发色',detail:'保留当下年龄的自然发色。',swatch:'#6a4636'},
+ {id:1,name:'深栗棕',detail:'低调的暖栗色，比原生发色更暖。',swatch:'#62382d'},
+ {id:2,name:'蜂蜜茶',detail:'浅一度的暖茶棕，靠近阳光的颜色。',swatch:'#b17c52'},
+ {id:3,name:'墨蓝黑',detail:'深色底子，有一点清冷的蓝调。',swatch:'#313541'}
+]
+export const makeups=[
+ {id:0,name:'素颜',detail:'不加妆容，保留自然气色。',swatch:'#f6d7c0'},
+ {id:1,name:'桃杏气色',detail:'淡淡的桃杏色，让双颊显得暖和。',swatch:'#d89583'},
+ {id:2,name:'玫瑰晕染',detail:'带一点玫瑰色的柔和晕染。',swatch:'#b96b7d'},
+ {id:3,name:'暖金点睛',detail:'用低调的暖金提亮眼周。',swatch:'#bf9363'}
+]
