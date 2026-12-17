@@ -134,9 +134,37 @@ export const hairColors=[
  {id:2,name:'蜂蜜茶',detail:'浅一度的暖茶棕，靠近阳光的颜色。',swatch:'#b17c52'},
  {id:3,name:'墨蓝黑',detail:'深色底子，有一点清冷的蓝调。',swatch:'#313541'}
 ]
-export const makeups=[
- {id:0,name:'素颜',detail:'不加妆容，保留自然气色。',swatch:'#f6d7c0'},
- {id:1,name:'桃杏气色',detail:'淡淡的桃杏色，让双颊显得暖和。',swatch:'#d89583'},
- {id:2,name:'玫瑰晕染',detail:'带一点玫瑰色的柔和晕染。',swatch:'#b96b7d'},
- {id:3,name:'暖金点睛',detail:'眼周一点暖金，双颊留一点阳光色。',swatch:'#bf9363'}
+// Four stable slots: 0 is always bare face. Slot numbering is part of saved looks.
+export const makeupStages=[
+ {id:'youth',name:'童年',age:10,outfit:0},
+ {id:'adult',name:'成年',age:18,outfit:28},
+ {id:'mature',name:'熟龄',age:45,outfit:32},
+ {id:'retired',name:'晚年',age:60,outfit:36}
 ]
+export const makeupStageFor=(age=10)=>makeupStages[age>=60?3:age>=45?2:age>=18?1:0]
+const bare={id:0,name:'素颜',detail:'不加妆容，保留自然气色。',swatch:'#f6d7c0'}
+const set=(rows)=>[bare,...rows.map(([name,detail,swatch,effect],i)=>({id:i+1,name,detail,swatch,effect}))]
+const stageMakeup={
+ youth:set([
+  ['桃杏气色','双颊一点桃杏色，不画眼线和口红。','#e58b73',{cheek:'#e17d67',flush:.5,r:7}],
+  ['草莓红晕','圆圆的粉莓色脸颊，像跑完操。','#d97487',{cheek:'#cb5d79',flush:.51,r:5.9}],
+  ['晒太阳','暖蜜色淡晕横过鼻梁和双颊。','#cc9559',{cheek:'#cd8c47',flush:.38,r:9,bridge:true}]
+ ]),
+ adult:set([
+  ['杏桃日常','杏桃腮红、珊瑚唇，适合日常。','#d86d59',{cheek:'#ed8d65',flush:.49,r:8,lip:'#c95743',coverage:.76,eye:'#a4774c',eyeSoft:.38}],
+  ['玫瑰约会','玫瑰色唇、冷粉眼影和上提腮红。','#a84660',{cheek:'#c15e81',flush:.52,r:7,lift:3,lip:'#a13c53',coverage:.9,eye:'#a3597c',eyeSoft:.65}],
+  ['金棕晚宴','金棕眼影配枫糖色唇，暖金提亮眼角。','#ac6a3f',{cheek:'#ca834f',flush:.39,r:8,lip:'#9e4831',coverage:.91,eye:'#976336',eyeSoft:.76,highlight:true}]
+ ]),
+ mature:set([
+  ['茶玫瑰','柔雾豆沙唇和茶粉腮红。','#a96870',{cheek:'#bc7782',flush:.43,r:9,lip:'#95525c',coverage:.77,eye:'#9d7871',eyeSoft:.4}],
+  ['柔雾砖红','砖红唇、偏高的杏褐腮红，眼周留白。','#a14f3c',{cheek:'#c57950',flush:.47,r:7,lift:3,lip:'#973d31',coverage:.95}],
+  ['葡萄酒色','深莓唇配薄薄的梅紫眼影。','#7b425a',{cheek:'#ab6788',flush:.36,r:7,lip:'#7c3452',coverage:.92,eye:'#8d607d',eyeSoft:.61}]
+ ]),
+ retired:set([
+  ['淡杏润唇','软杏双颊、薄薄一层杏色润唇。','#c98969',{cheek:'#df9676',flush:.38,r:8,lip:'#be735c',coverage:.5}],
+  ['暖豆沙','温柔的豆沙唇与浅玫瑰腮红。','#a96971',{cheek:'#ca7d8a',flush:.43,r:8,lip:'#a25562',coverage:.79}],
+  ['梅红赴约','一点明净的梅红唇，保留眼周与细纹。','#9d4e6a',{cheek:'#ba728d',flush:.41,r:7,lift:1,lip:'#933a5f',coverage:.89}]
+ ])
+}
+export const makeupsFor=age=>stageMakeup[makeupStageFor(age).id]
+export const makeups=makeupsFor(10)

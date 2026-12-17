@@ -1,3 +1,4 @@
+import {makeupsFor,makeupStageFor} from './catalog.js?v=makeupbook'
 import {portraitAnchors} from './portrait-anchors.js?v=riverportrait'
 // Original line icons and local illustrated outfit cutouts.
 const paths={
@@ -31,12 +32,11 @@ const paths={
 }
 export const icon=(id,size=20)=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+(paths[id]||paths.flower)+'"/></svg>'
 // Each cutout has its own painted hairstyle and measured feature coordinates.
-export const faceStage=age=>age>=60?'retired':age>=45?'mature':age>=18?'adult':'youth'
+export const faceStage=age=>makeupStageFor(age).id
 const faceLabels=['清澈圆眼','雀斑笑眼','柔弧眉眼']
 const decoLabels=['不戴配饰','雏菊发夹','金框眼镜','蜜桃蝴蝶结','薄荷围巾','珍珠耳饰']
 const hairNames=['短波波','微卷披肩','侧编发']
 const colorNames=['原生发色','深栗棕','蜂蜜茶','墨蓝黑']
-const makeNames=['素颜','桃杏气色','玫瑰晕染','暖金点睛']
 const idx=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max?n:0
 const ell=(x,y,rx,ry,fill,opacity)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+fill+'" opacity="'+opacity+'"/>'
 const dot=(x,y,r,fill,opacity)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" opacity="'+opacity+'"/>'
@@ -45,17 +45,17 @@ const contour=(x,y,w,color,alpha)=>'<path d="M'+(x-w)+' '+y+'q'+w+' -5 '+(w*2)+'
 function cosmetics(face,makeup,age,P){
  const {eyes,mouth}=P
  const [lx,ly,rx,ry]=eyes,[mx,my]=mouth
- const near=(x,y,i)=>ell(x,y+9,8,3.8,i,.18)+ell(x,y+9,5.8,2.5,i,.18)
  const freckles=[[mx-11,my-10],[mx-8,my-11],[mx-5,my-9],[mx+6,my-9],[mx+9,my-11],[mx+12,my-10]]
  const expression=face===1?freckles.map(([x,y],i)=>dot(x,y,i%2?.65:.85,'#89553e',.71)).join(''):
   face===2?contour(lx,ly-11,5,'#694531',.65)+contour(rx,ry-11,5,'#694531',.65):''
- const palette=['','#e78154','#a44765','#dca454'],color=palette[makeup]
- if(!makeup)return expression
- const child=age<18
- const lip=(child?'':ell(mx,my+.65,3.6,1.05,color,.64))
- const accent=makeup===3?contour(lx,ly-4.5,4.3,'#b7812e',.58)+contour(rx,ry-4.5,4.3,'#b7812e',.58):
-  makeup===2&&!child?contour(lx,ly-4.7,4.1,'#81455c',.5)+contour(rx,ry-4.7,4.1,'#81455c',.5):''
- return near(lx-2,ly,color)+near(rx+2,ry,color)+lip+accent+expression
+ const fx=makeupsFor(age)[makeup].effect
+ if(!fx)return expression
+ const cheek=(x,y)=>[1,.75,.5].map((k,i)=>ell(x,y+9-(fx.lift||0),fx.r*k,4.1*k,fx.cheek,fx.flush*[.27,.27,.32][i])).join('')
+ const bridge=fx.bridge?ell(mx,my-10,7.9,2.25,fx.cheek,.2):''
+ const eyeshadow=fx.eye?contour(lx,ly-5.1,4.9,fx.eye,fx.eyeSoft)+contour(rx,ry-5.1,4.9,fx.eye,fx.eyeSoft):''
+ const highlight=fx.highlight?dot(lx+4.3,ly-1.8,1.15,'#ffd587',.7)+dot(rx-4.3,ry-1.8,1.15,'#ffd587',.7):''
+ const lip=fx.lip?badge(mx,my+.4,'<path d="M-4.85-.75Q-1.6-1.92 0-.85 1.6-1.92 4.85-.75 2.9 1.92 0 1.9-2.9 1.92-4.85-.75Z" fill="'+fx.lip+'" opacity="'+fx.coverage+'"/><path d="M-2 .7q2 .62 4 0" fill="none" stroke="#ffd7b7" stroke-width=".5" opacity=".46"/>'):''
+ return '<g class="cosmetics" aria-hidden="true">'+cheek(lx-2,ly)+cheek(rx+2,ry)+bridge+eyeshadow+highlight+lip+'</g>'+expression
 }
 function accessoryArt(accessory,P){
  const {eyes,mouth,clip,ears}=P
@@ -76,7 +76,7 @@ function character(o,age,look){
  const layers='<svg x="0" y="'+cut+'" width="208" height="'+(320-cut)+'" viewBox="0 '+cut+' 208 '+(320-cut)+'" aria-hidden="true" overflow="hidden">'+
    '<image href="'+file+'" width="208" height="320"/></svg>'+
    '<image href="'+head+'" width="208" height="160"/>'+cosmetics(face,makeup,age,P)+accessoryArt(accessory,P)
- return {layers,P,stage,title:[faceLabels[face],hairNames[hair],colorNames[color],makeNames[makeup],decoLabels[accessory]].join('，')}
+ return {layers,P,stage,title:[faceLabels[face],hairNames[hair],colorNames[color],makeupsFor(age)[makeup].name,decoLabels[accessory]].join('，')}
 }
 export function doll(o,age=10,look){
  const {layers,title}=character(o,age,look)

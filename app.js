@@ -1,7 +1,7 @@
-import {stats,colors,symbols,courses,shifts,careers,outfits,faces,accessories,hairstyles,hairColors,makeups,outfitPeriod,outings,friends,seasons,slots,levels,ranks} from './catalog.js?v=riverportrait'
-import {age,phase,date,lesson,grade,ref,goalText,ready,fresh,benefits,blocked,act,choose,purchase,equip,allowance,isFinal,isYouthFinal,wrap,onward,valid,migrate,epilogue,questStep,questState,acceptQuest,deliverQuest,isAdult,dayLabel,adultInfo,adultActs,adultAt,adultPreview,event,endingType,careerRecord,freshAdult,companionInfo,companionActs,companionAt,talkCompanion,appearance,styleLook,canBuyOutfit,outfitProblem} from './life.js?v=riverportrait'
+import {stats,colors,symbols,courses,shifts,careers,outfits,faces,accessories,hairstyles,hairColors,makeups,makeupsFor,makeupStages,makeupStageFor,outfitPeriod,outings,friends,seasons,slots,levels,ranks} from './catalog.js?v=makeupbook'
+import {age,phase,date,lesson,grade,ref,goalText,ready,fresh,benefits,blocked,act,choose,purchase,equip,allowance,isFinal,isYouthFinal,wrap,onward,valid,migrate,epilogue,questStep,questState,acceptQuest,deliverQuest,isAdult,dayLabel,adultInfo,adultActs,adultAt,adultPreview,event,endingType,careerRecord,freshAdult,companionInfo,companionActs,companionAt,talkCompanion,appearance,styleLook,canBuyOutfit,outfitProblem} from './life.js?v=makeupbook'
 import {finales,adultSeason} from './adulthood.js?v=wholelife'
-import {doll,portrait,icon as I} from './art.js?v=riverportrait'
+import {doll,portrait,icon as I} from './art.js?v=makeupbook'
 import {places,keys,quests,townActions,chats,actionAt,actionMeta} from './town.js?v=town2'
 import {installGameSound} from './sound.js?v=ramble'
 import {companions} from './companions.js?v=story-rich'
@@ -20,7 +20,7 @@ const slotsData=[0,1,2].map(i=>read(key(i))).map(s=>valid(s)?migrate(s):null)
 let active=read(key('active'),0)
 if(!Number.isInteger(active)||!slotsData[active])active=Math.max(0,slotsData.findIndex(Boolean))
 let s=null,tab='map',mode='shift',journal='notes',limit=12,preview=0,music=false,saveError=false,imported,toastTimer,mustChoose=false
-let wardrobeView='clothes',wardrobeFilter='stage',appearanceTab='face'
+let wardrobeView='clothes',wardrobeFilter='stage',appearanceTab='face',makeupStage=null,makeupTrial=0
 let place='school',receipt=null,guidedFlow=false,hideGuide=read(key('guideHidden'),false)===true,modalAnchor=null,usingKeyboard=false
 let seen=read(key('gallery'),[])
 if(!Array.isArray(seen))seen=[]
@@ -78,7 +78,7 @@ function newGame(start='child'){
 const slotOptions=i=>slotsData.map((v,j)=>'<option value="'+j+'" '+(i===j?'selected':'')+'>第 '+(j+1)+' 本 · '+(v?html(v.name)+' / '+date(v):'空白')+'</option>').join('')
 function openSave(i,source){
  active=i;s=migrate(source||slotsData[i]);if(!s)return
- tab='map';mode=age(s)<18?'shift':'career';preview=s.wear;wardrobeView='clothes';wardrobeFilter='stage';appearanceTab='face';place='home';journal='notes';receipt=null;guidedFlow=false;limit=12
+ tab='map';mode=age(s)<18?'shift':'career';preview=s.wear;wardrobeView='clothes';wardrobeFilter='stage';appearanceTab='face';makeupStage=null;makeupTrial=0;place='home';journal='notes';receipt=null;guidedFlow=false;limit=12
  sound.play('step');save();close();render(true)
 }
 function acceptSave(v,i){
@@ -149,16 +149,24 @@ const appearanceSections=[
 ]
 function faceStudio(o,look){
  const section=appearanceSections.find(x=>x.id===appearanceTab)||appearanceSections[0]
- const {id:field,choices}=section,choice=choices[look[field]]
- const ageName=age(s)<18?'童年':age(s)<45?'成年':age(s)<60?'熟龄':'晚年'
+ const {id:field}=section,actualAge=age(s),actualStage=makeupStageFor(actualAge)
+ const current=field==='makeup'?(makeupStages.find(x=>x.id===makeupStage)||actualStage):actualStage
+ const sample=current.id!==actualStage.id
+ const seenAge=sample?current.age:actualAge,ageName=current.name
+ const shown=sample?{...look,makeup:makeupTrial}:look
+ const outfit=sample?outfits[current.outfit]:o
+ const choices=field==='makeup'?makeupsFor(seenAge):section.choices,choice=choices[shown[field]]
+ const ageTabs=field==='makeup'?'<div class="makeup-ages" role="group" aria-label="妆容年龄预览">'+makeupStages.map(item=>
+   B('makeup-stage '+item.id,item.name+(item.id===actualStage.id?' · 当前':''),current.id===item.id?'selected':'','aria-pressed="'+(current.id===item.id)+'"')).join('')+'</div>'+
+   '<p class="makeup-age-note">'+(sample?'仅预览 '+current.age+' 岁造型，不会改变角色年龄或保存妆容。':'不同年龄有不同妆容，可点上方阶段查看。')+'</p>':''
  const tabs='<div class="appearance-tabs" role="group" aria-label="试妆台分类">'+appearanceSections.map(item=>
    B('appearance-tab '+item.id,item.name,item.id===field?'selected':'','aria-pressed="'+(item.id===field)+'"')).join('')+'</div>'
  return '<section class="face-studio" aria-labelledby="face-studio-label">'+
-  '<div class="face-studio-head"><div><div class="eyebrow">PORTRAIT STUDIO</div><h3 id="face-studio-label">试妆台</h3></div><span class="face-tag">'+ageName+' · 近距离预览</span></div>'+tabs+
-  '<div class="face-studio-body"><figure class="face-frame"><div class="face-glass" data-life="'+ageName+'">'+portrait(o,age(s),look)+'</div><figcaption><small>当前'+section.name+'</small><b>'+choice.name+'</b></figcaption></figure>'+
+  '<div class="face-studio-head"><div><div class="eyebrow">PORTRAIT STUDIO</div><h3 id="face-studio-label">试妆台</h3></div><span class="face-tag">'+ageName+' · 近距离预览</span></div>'+tabs+ageTabs+
+  '<div class="face-studio-body"><figure class="face-frame"><div class="face-glass" data-life="'+ageName+'">'+portrait(outfit,seenAge,shown)+'</div><figcaption><small>'+(sample?'预览':'当前')+section.name+'</small><b>'+choice.name+'</b></figcaption></figure>'+
   '<div class="face-options" role="group" aria-label="'+section.group+'">'+choices.map(item=>{
-   const active=look[field]===item.id,swatch=item.swatch?'<i class="face-swatch" style="--swatch:'+item.swatch+'"></i>':''
-   return B('style '+field+' '+item.id,'<span class="face-bust" aria-hidden="true">'+portrait(o,age(s),{...look,[field]:item.id},field==='face'||field==='makeup')+swatch+'</span><span class="face-copy"><b>'+item.name+'</b><small>'+item.detail+'</small></span><span class="face-check" aria-hidden="true">'+(active?I('check',15):'')+'</span>',active?'selected':'','aria-pressed="'+active+'" aria-label="'+item.name+'，'+item.detail+'"')
+   const active=shown[field]===item.id,swatch=item.swatch?'<i class="face-swatch" style="--swatch:'+item.swatch+'"></i>':''
+   return B((sample?'makeup-trial':'style '+field)+' '+item.id,'<span class="face-bust" aria-hidden="true">'+portrait(outfit,seenAge,{...shown,[field]:item.id},field==='face'||field==='makeup')+swatch+'</span><span class="face-copy"><b>'+item.name+'</b><small>'+item.detail+'</small></span><span class="face-check" aria-hidden="true">'+(active?I('check',15):'')+'</span>',active?'selected':'','aria-pressed="'+active+'" aria-label="'+item.name+'，'+item.detail+'"')
   }).join('')+'</div></div><p class="face-footer">'+I('info',15)+' 面容、发型、发色和妆容互不覆盖，随时免费调整。</p></section>'
 }
 const wardrobeSeries=[
@@ -621,7 +629,13 @@ document.addEventListener('click',e=>{
    wardrobeView=x;render();break
  case 'appearance-tab':
    if(!appearanceSections.some(item=>item.id===x))break
-   appearanceTab=x;render();break
+   appearanceTab=x;makeupStage=null;makeupTrial=0;render();break
+ case 'makeup-stage':
+   if(appearanceTab!=='makeup'||!makeupStages.some(item=>item.id===x))break
+   makeupStage=x;makeupTrial=0;render();break
+ case 'makeup-trial':
+   if(appearanceTab!=='makeup'||!makeupStage||makeupStage===makeupStageFor(age(s)).id||!makeups[i])break
+   makeupTrial=i;render();break
  case 'series':{
    if(!wardrobeSeries.some(item=>item.id===x))break
    const section=$('series-'+x)
@@ -633,7 +647,7 @@ document.addEventListener('click',e=>{
    wardrobeFilter=x;render();break
  case 'style':{
    if(!styleLook(s,x,+y))break
-   const selected=x==='accessory'?accessories[+y]:appearanceSections.find(item=>item.id===x).choices[+y]
+   const selected=x==='accessory'?accessories[+y]:x==='makeup'?makeupsFor(age(s))[+y]:appearanceSections.find(item=>item.id===x).choices[+y]
    save();sound.play('wardrobe');render();toast('造型已更新：'+selected.name);break
  }
  case 'preview':preview=i;render();if(document.querySelector('.tryon')?.getBoundingClientRect().top<0)document.querySelector('.tryon').scrollIntoView({block:'center'});break
