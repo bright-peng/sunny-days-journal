@@ -1,5 +1,6 @@
-import {courses,shifts,careers,outings,outfits,stats,friends,slots,seasons,levels,ranks} from './catalog.js'
-import {story,dayKey} from './story.js'
+import {courses,shifts,careers,outings,outfits,stats,friends,slots,seasons,levels,ranks} from './catalog.js?v=town2'
+import {story,dayKey} from './story.js?v=town2'
+import {quests,places,townActions} from './town.js?v=town2'
 
 export const total=52
 const zeros=n=>Array(n).fill(0)
@@ -10,23 +11,23 @@ export const phase=s=>age(s)<13?'小学时光':age(s)<16?'初中时光':age(s)<1
 export const lesson=(s,x)=>x.kind!=='course'?x.name:age(s)<13?x.name:age(s)<18?x.mid:x.late
 export const grade=n=>levels.filter(x=>n>=x).length-1
 export const outfit=s=>outfits[s.wear]
-export const ref=(kind,id,day)=>({course:courses,career:careers,shift:shifts,play:outings(day)})[kind]?.[id]
+export const ref=(kind,id,day)=>({course:courses,career:careers,shift:shifts,play:outings(day),town:townActions})[kind]?.[id]
 export const goalText=(s,a)=>[[a.p,a.a],[a.q,a.b]].map(([i,n])=>({i,n,now:s.ability[i],label:stats[i]+' '+s.ability[i]+'/'+n}))
 export const ready=(s,a)=>a.age<=age(s)&&goalText(s,a).every(x=>x.now>=x.n)
 export function fresh(name='小晴',dream=2){
  return {v:1,name:name.trim().slice(0,12)||'小晴',dream,day:0,energy:100,joy:78,cash:100,ability:Array(6).fill(8),wear:0,owned:[0],lessons:zeros(8),part:zeros(8),work:zeros(10),friends:zeros(3),bonds:['','',''],today:[],log:[],pending:null,ending:null,free:false,job:null,skill:0}
 }
 export function benefits(s,a){
- const perk=outfit(s).perk, school=a.kind==='course',play=a.kind==='play',work=a.kind==='career'
+ const perk=outfit(s).perk, school=a.kind==='course',play=a.kind==='play'||a.kind==='town',work=a.kind==='career'
  const cost=a.c-(perk==='ease'&&!play?5:0)
  const joy=play?a.joy+(['joy','dream'].includes(perk)?8:0):school?-6:work?-12:-9
- const money=play?-a.price:school?0:Math.round((a.pay+(work?grade(s.work[a.id])*32:Math.min(5,s.part[a.id])*4))*(perk==='pay'?1.2:1))
+ const money=play?-(a.price??0):school?0:Math.round((a.pay+(work?grade(s.work[a.id])*32:Math.min(5,s.part[a.id])*4))*(perk==='pay'?1.2:1))
  const gains=[]
  if(school){
    const bonus=Number(s.joy>=80)+(perk===a.p||['all','dream'].includes(perk)?2:0)+Number(s.lessons[a.id]>=6)
    gains.push([a.p,5+bonus],[a.q,2])
  }else if(!play)gains.push([a.p,3],[a.q,1])
- else if(a.p!=null)gains.push([a.p,2])
+ else if(a.p!=null)gains.push([a.p,a.kind==='town'?4:2])
  return {cost,joy,money,gains}
 }
 export function blocked(s,a){
@@ -38,7 +39,7 @@ export function blocked(s,a){
  const b=benefits(s,a)
  if(s.cash+b.money<0)return '零钱不足'
  if(b.cost>s.energy)return '体力不足，去小睡或结束今天吧'
- if(a.kind!=='play'&&s.joy<20)return '快乐低于 20，先去放松一下吧'
+ if(a.kind!=='play'&&a.kind!=='town'&&s.joy<20)return '快乐低于 20，先去放松一下吧'
  return ''
 }
 function note(s,title,body){s.log.unshift({day:s.day,title,body});s.log.length=Math.min(s.log.length,500)}
@@ -75,7 +76,8 @@ export function act(s,a){
  const name=lesson(s,a),desc=result.join(' · ')
  note(s,slots[s.today.length]+' · '+name,a.desc+' '+desc)
  s.today.push({kind:a.kind,id:a.id})
- return {name,desc,highlight:highlight.trim()}
+ const progress=progressQuests(s,a)
+ return {name,desc,highlight:highlight.trim(),progress}
 }
 export function choose(s,i){
  const entry=story(s),pick=entry?.choices[i];if(!pick)return false
@@ -126,10 +128,47 @@ export function valid(s){
    &&num(s.energy,100)&&num(s.joy,100)&&num(s.cash,1e9)&&list(s.ability,6,9999)&&list(s.work,10)&&list(s.lessons,8)&&list(s.part,8)&&list(s.friends,3)
    &&Array.isArray(s.bonds)&&s.bonds.length===3&&s.bonds.every(x=>str(x,20))
    &&(s.job===null||num(s.job,9))&&Array.isArray(s.owned)&&s.owned.length>0&&s.owned.length<=12&&s.owned.every(x=>num(x,11))&&s.owned.includes(s.wear)
-   &&Array.isArray(s.today)&&s.today.length<=3&&s.today.every(t=>['course','career','shift','play'].includes(t.kind)&&num(t.id,9)&&!!ref(t.kind,t.id,s.day))
+   &&Array.isArray(s.today)&&s.today.length<=3&&s.today.every(t=>['course','career','shift','play','town'].includes(t.kind)&&num(t.id,9)&&!!ref(t.kind,t.id,s.day))
    &&Array.isArray(s.log)&&s.log.length<=500&&s.log.every(l=>num(l.day)&&str(l.title,80)&&str(l.body,400))
    &&(s.pending===null||typeof s.pending==='string'&&/^(f[012][012]|d\d{1,2})$/.test(s.pending)&&!!story(s))
    &&(s.ending===null||isFinal(s)&&s.pending===null&&s.ending.id===epilogue(s).id&&Array.isArray(s.ending.extra)&&s.ending.extra.every(x=>str(x,80))&&str(s.ending.body,400)&&str(s.ending.title,60)&&str(s.ending.after,400))
    &&(s.last===undefined||str(s.last,40))
+   &&(s.town===undefined||Array.isArray(s.town)&&s.town.length===quests.length&&s.town.every((step,i)=>num(step,quests[i].needs.length+2)&&(step===0||age(s)>=quests[i].age)))
  }catch{return false}
+}
+
+// Town task state: 0 unread, 1 accepted, N+1 ready to hand over, N+2 rewarded.
+export const questStep=(s,q)=>s.town?.[q.id]||0
+export const questState=(s,q)=>{
+ const step=questStep(s,q)
+ if(age(s)<q.age)return 'locked'
+ return step===0?'new':step<=q.needs.length?'working':step===q.needs.length+1?'ready':'done'
+}
+export function acceptQuest(s,q,place){
+ if(!q||s.pending||s.ending||q.from!==place||questState(s,q)!=='new')return false
+ s.town??=zeros(quests.length)
+ s.town[q.id]=1
+ note(s,'委托 · '+q.title,q.intro)
+ return true
+}
+function progressQuests(s,a){
+ if(!s.town)return []
+ const out=[]
+ for(const q of quests){
+   if(questState(s,q)!=='working')continue
+   const [kind,id]=q.needs[questStep(s,q)-1]
+   if(kind!==a.kind||id!==a.id)continue
+   ++s.town[q.id]
+   const v=questState(s,q)==='ready'?'已收好「'+q.item+'」，去'+places[q.to].name+'交付':q.title+' · 已完成一步'
+   out.push(v);note(s,'委托进度',v)
+ }
+ return out
+}
+export function deliverQuest(s,q,place){
+ if(!q||s.pending||s.ending||q.to!==place||questState(s,q)!=='ready')return false
+ const [money,skill,joy]=q.reward
+ s.town[q.id]++
+ const d=effects(s,{money,gains:[[skill,5]],joy,cost:0}).join(' · ')
+ note(s,'已交付 · '+q.title,q.done+' '+d)
+ return d
 }

@@ -214,3 +214,145 @@ dialog .primary.wide,dialog .outline.wide{margin-top:10px}
  .closet{gap:5px}.dialog-in{padding:16px}.save-row{gap:5px}.save-row .link,.save-row .pale{padding:5px 6px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Walkable town and its pocket notebook */
+.town-game{max-width:1160px}
+.towndesk{display:grid;gap:12px}
+.town-strip{min-height:61px;display:flex;gap:16px;align-items:center;justify-content:space-between;border:1px solid var(--line);background:#fffaf4;border-radius:18px;padding:9px 16px}
+.stripdate{display:grid;white-space:nowrap}
+.stripdate b{font:700 19px var(--serif);color:#754d43}
+.stripstats{display:flex;gap:26px;align-items:center}
+.stripstats span{display:inline-flex;align-items:center;gap:4px;font-size:16px;font-weight:650;white-space:nowrap}
+.stripstats span small{font-size:11px;color:inherit}
+.remaining{font-size:12px;color:#886751;white-space:nowrap}
+.town-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,29%);gap:14px;align-items:start}
+.world{min-width:0;border-radius:23px;background:#fffdf8;border:1px solid var(--line);padding:17px 19px;box-shadow:0 3px 12px #8864490c}
+.town-game nav{grid-row:2;position:static;width:100%;padding:0 4px;margin:0;box-shadow:none;border:1px solid var(--line);border-radius:15px;background:#fffaf4;gap:1px}
+.town-game nav button{border-radius:12px}
+.town-game nav button.selected{background:#fae9e1}
+.town-game nav button.selected::after{display:none}
+.maphead{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:0 0 12px}
+.town-game h1{font-size:clamp(26px,3.3vw,42px);text-shadow:none;letter-spacing:.015em}
+.maphead p{font-size:13px;margin:2px 0 0}
+.mapkey{display:flex;gap:7px;white-space:nowrap;color:#8a6251;font-size:11px;padding-bottom:4px}
+.mapkey b{color:#aa504b}
+.town-map{display:block;position:relative;width:100%;aspect-ratio:3/2;isolation:isolate;border:1px solid #ae9f7580;border-radius:18px;overflow:hidden;background:linear-gradient(178deg,#dce9de 55%,#b8d7d4 70%,#e2eada 82%)}
+.town-map::before{content:'';position:absolute;inset:0;z-index:-1;background:url('assets/town-map.webp') center/100% 100% no-repeat}
+.compass{position:absolute;bottom:1%;left:1%;color:#7d6639;text-shadow:0 1px white;text-align:center;font:700 clamp(11px,1.8vw,17px)/1.08 var(--serif);pointer-events:none}
+.pin,.loc{color:#554539}
+.pin{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);border:2px solid #fffdf4;box-shadow:0 3px 0 #735c3940,0 5px 12px #59472a3b;border-radius:40px;padding:5px 11px 5px 5px;Gap:5px;background:#fffaf0f7;font-size:14px;white-space:nowrap;min-height:40px}
+.pin:hover,.pin:focus-visible{z-index:3;box-shadow:0 3px 0 #735c3940,0 0 0 4px var(--pcolor)}
+.pin:active:not(:disabled){transform:translate(-50%,-50%) scale(.97)}
+.pin-icon{width:27px;height:27px;border-radius:100px;display:grid;place-items:center;background:var(--pcolor);color:white;position:relative;flex:none}
+.pin-icon i{position:absolute;right:-5px;top:-8px;font:700 13px/19px sans-serif;background:#a44942;color:white;border-radius:50%;border:1px solid white;text-align:center;width:17px;height:20px}
+.town-directory{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:9px}
+.loc{flex-direction:column;border-radius:12px;border:1px solid var(--line);padding:7px 3px;min-height:53px;font-size:11px;gap:4px;background:#fff8ef;white-space:nowrap}
+.loc .pin-icon{width:25px;height:25px}
+.loc .pin-icon svg{width:16px;height:16px}
+.pins .loc:hover,.loc:focus-visible{background:#f8ece0}
+.town-side{display:grid;gap:12px}
+.town-side .slot strong{white-space:normal;text-align:center}
+.town-side .timebar{background:#fffdf8;border:1px solid var(--line);padding:7px;border-radius:15px;gap:4px}
+.town-side .finish{min-width:80px;padding:4px 5px;font-size:12px;gap:3px}
+.fieldnotes{min-width:0;border:1px solid var(--line);border-radius:18px;background:#fffdf8;padding:12px}
+.profile-short{display:flex;align-items:center;gap:10px;border-bottom:1px dashed var(--line);padding-bottom:10px}
+.portable-avatar{width:40%;flex:none;max-height:125px}
+.portable-avatar .doll{max-height:125px}
+.profile-short h3{font-size:21px}
+.profile-short p{margin:3px 0;font-size:12px}
+.profile-short .link,.sidebar-title .link{padding:0;min-height:27px}
+.sidebar-title{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:9px 0}
+.sidebar-title h3{font-size:17px}
+.tiny-notice{padding:9px 11px;border-radius:13px;background:#fbf1e8;color:#76594a}
+.tiny-notice p{font-size:13px;margin:6px 0}
+.tiny-notice .pale{min-height:37px;padding:4px;font-size:12px}
+.towndesk aside{position:static}
+.town-game .world:has(aside){padding:0;border:0;box-shadow:none}
+.town-game .avatar{width:min(26%,145px)}
+.handoff{font-size:12px;margin:0;text-align:center}
+.handoff .link{padding:3px;min-height:26px}
+.venue-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:12px;color:var(--muted)}
+.venue-head .return{min-height:35px;padding:5px 10px}
+.venue-art{position:relative;isolation:isolate;border-radius:15px;aspect-ratio:3.3/1;display:flex;align-items:flex-end;padding:14px 18px;background-color:var(--pcolor);background-size:cover;background-position:center}
+.venue-art::before{content:'';position:absolute;inset:0;border-radius:inherit;z-index:-1;background:linear-gradient(20deg,#321e1bb6,transparent 63%)}
+.venue-art h1,.venue-art .eyebrow{color:#fff5df;text-shadow:0 1px 3px #43291c}
+.venue-art.stadium{background-image:url(assets/venue-stadium.webp)}
+.venue-art.museum{background-image:url(assets/venue-science.webp)}
+.venue-art.town{background-image:url(assets/venue-market.webp)}
+.venue-art.park{background-image:url(assets/town.webp)}
+.venue-art.home{background-image:url(assets/venue-house.webp)}
+.venue-intro{color:#76594a;font:500 14px/1.7 var(--serif)}
+.venue-section{margin-top:12px}
+.venue-section h3{margin:0 0 6px;font-size:19px}
+.venue-section h4{margin:12px 0 6px}
+.venue-tour{display:flex;gap:6px}
+.venue-tour button{flex:1;min-height:38px;padding:4px;border-radius:11px;background:#f8eee5}
+.venue-tour button.selected{background:#b65754;color:#fff}
+.npc-card{justify-content:flex-start;text-align:left;padding:8px 11px;border-radius:14px;border:1px solid #ead8c8;background:#fcf2e6;gap:9px}
+.npc-avatar{width:49px;height:49px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--pcolor);background:color-mix(in srgb,var(--pcolor),white 73%);overflow:hidden;flex:none}
+.npc-avatar svg{width:100%;height:100%}
+.who,.task-name{display:grid;text-align:left;flex:1;min-width:0}
+.who b{font:700 16px var(--serif)}
+.speaks{color:#a4514e;font-size:12px;white-space:nowrap}
+.npc-speaking{display:flex;align-items:center;gap:10px;background:#faf0e8;padding:10px;border-radius:14px;margin-bottom:12px}
+.npc-speaking p{margin:.2rem 0}
+.task-count{padding:4px 10px;background:#f7ede1;color:#a05f50;border-radius:10px}
+.task-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.quest-tile{background:#fff;border:1px solid var(--line);border-radius:12px;gap:6px;padding:8px;text-align:left;min-height:55px}
+.quest-tile.wide{margin-bottom:6px}
+.task-name b{font-size:13px;line-height:1.4}
+.task-mark{display:grid;place-items:center;border-radius:9px;width:27px;height:27px;background:#fbefe2;color:#a76555;flex:none}
+.task-mark.ready,.task-mark.done{background:#e8f3ec;color:#4a806b}
+.task-pill{padding:3px 4px;font-size:10px;color:#875b4c;background:#fbede1;border-radius:7px;white-space:nowrap}
+.task-pill.ready,.task-pill.done{background:#e8f2e9;color:var(--leaf)}
+.task-pill.locked,.task-mark.locked{background:#f2efed;color:#87746d}
+.task-steps{list-style:none;margin:10px 0;padding:0}
+.task-steps li{display:flex;justify-content:space-between;gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed #e9d7c7;font-size:13px}
+.task-steps li.check{color:#387461}
+.task-progress{color:#3e725d;background:#eaf2e9;border-radius:10px;padding:8px 10px;font-size:13px}
+@media(max-width:799px){
+ .town-game{max-width:650px}
+ .town-game nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-radius:0;border:0;border-top:1px solid var(--line);padding:6px max(12px,calc((100vw - 570px)/2)) calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #7349340a}
+ .town-game nav button{font-size:12px}
+ .towndesk{gap:6px}.town-strip{min-height:49px;padding:5px 9px;gap:7px;border-radius:13px}
+ .stripdate small{font-size:9px}.stripdate b{font-size:15px}
+ .stripstats{gap:9px}.stripstats span{gap:2px;font-size:13px}.stripstats span .icon{width:14px}.stripstats span small{display:none}
+ .remaining{font-size:10px}
+ .town-layout,.town-side{display:contents}
+ .town-side .timebar{order:-1;margin:0;border-radius:12px}
+ .town-strip{order:-2}
+ .town-side .timebar .slot{padding:3px}
+ .world{padding:10px 11px;border-radius:17px}
+ .town-map{border-radius:12px}
+ .maphead{margin-bottom:8px}.maphead h1,.venue-art h1{font-size:27px}.maphead p{font-size:11px;margin:0}
+ .mapkey{gap:4px;font-size:10px}
+ .town-directory{grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px}
+ .loc{min-height:35px;flex-direction:row;padding:4px 2px;font-size:10px}
+ .loc .pin-icon{width:21px;height:21px}.loc .pin-icon svg{width:13px;height:13px}.loc .pin-icon i{font-size:10px;width:13px;height:15px;line-height:13px;right:-4px;top:-5px}
+ .pin{flex-direction:column;min-height:41px;gap:2px;padding:3px 6px 2px;border-radius:11px;font-size:9px;line-height:1.08}
+ .pin>.pin-icon{width:19px;height:19px}.pin>.pin-icon svg{width:13px;height:13px}
+ .pin-icon i{font-size:11px;width:15px;height:16px;line-height:14px;right:-7px;top:-5px}
+ .profile-short{display:none}.fieldnotes{padding:8px 11px}.sidebar-title{margin:1px 0 5px}.tiny-notice p{font-size:12px}
+ .venue-art{aspect-ratio:2.8/1;padding:8px 11px}
+ .venue-intro{font-size:13px;margin:.5rem 0}
+ .venue-head{margin-bottom:7px}
+ .npc-avatar{width:40px;height:40px}
+ .venue-section h3{font-size:16px}
+ .task-grid{gap:5px}.quest-tile{padding:6px;gap:5px}
+}
+@media(max-width:370px){
+ .mapkey{flex-direction:column;gap:0}
+ .task-grid{grid-template-columns:1fr}
+ .loc{font-size:9px}
+}
+.npc-avatar{position:relative}
+.npc-avatar::after{content:'';position:absolute;inset:0;border-radius:50%;background:var(--npc-img) center/cover no-repeat}
+@media(min-width:800px){.town-side{position:sticky;top:12px}.town-game nav button{min-height:38px}}
+.npc-speaking{align-items:flex-start}
+.npc-speaking .npc-avatar{width:69px;height:69px}
+.strip-face{display:none}
+@media(max-width:799px){
+ .strip-face{display:block;position:relative;width:36px;height:36px;border:1px solid #ead7c5;border-radius:50%;background:#fcebdf;overflow:hidden;flex:none}
+ .strip-face .doll{position:absolute;top:0;left:-8px;width:50px;max-height:none;filter:drop-shadow(0 2px 1px #e6c5b6)}
+ .stripstats{margin-left:auto}
+}
+@media(max-width:370px){.strip-face{width:31px;height:31px}.strip-face .doll{left:-9px;width:47px}.stripstats{gap:5px}}
