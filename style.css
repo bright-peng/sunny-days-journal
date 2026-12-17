@@ -356,3 +356,38 @@ dialog .primary.wide,dialog .outline.wide{margin-top:10px}
  .stripstats{margin-left:auto}
 }
 @media(max-width:370px){.strip-face{width:31px;height:31px}.strip-face .doll{left:-9px;width:47px}.stripstats{gap:5px}}
+
+/* The second volume grows out of the same town; life cards are not a new menu. */
+.chapter-first{background-image:url('assets/life-first.webp')}
+.chapter-established{background-image:url('assets/life-established.webp')}
+.chapter-midlife{background-image:url('assets/life-midlife.webp')}
+.chapter-retired{background-image:url('assets/life-retired.webp')}
+.landscape.chapter-first,.landscape.chapter-established,.landscape.chapter-midlife,.landscape.chapter-retired,.venue-art[class*="chapter-"]{background-position:center 43%}
+.chapter-rail{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:7px 12px 13px}
+.chapter-rail>div{border-radius:9px;background:#f7f2eb;text-align:center;padding:6px 2px;min-width:0;color:#765e55}
+.chapter-rail small,.chapter-rail b{display:block;line-height:1.35}
+.chapter-rail small{font-size:10px}
+.chapter-rail b{font-size:12px}
+.chapter-rail .chapter-current{background:#f7e2da;color:#863e3b;box-shadow:inset 0 0 0 1px #e4aea3}
+.chapter-rail .chapter-past{background:#eaf1e6;color:#4f715c}
+.adult-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 12px 14px;padding:11px;border-radius:14px;background:#f7eee2;border:1px solid #eadac8}
+.adult-panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;grid-column:1/-1}
+.adult-panel-head h3{margin:0}
+.adult-panel-head>span{font-size:12px;color:#765e55;text-align:right}
+.adult-metric{padding:8px 6px;justify-content:flex-start;min-width:0;background:#fff9ef;border:1px solid #e9daca;border-radius:10px;color:#603f34;text-align:left}
+.adult-metric span{flex:1;min-width:0}
+.adult-metric i{font-style:normal;font-size:10px;color:#86564b;text-align:right;flex:none}
+.adult-metric small,.adult-metric b{display:block;overflow-wrap:anywhere}
+.adult-metric small{color:#765e55;font-size:11px}
+.adult-metric b{font-size:13px}
+.adult-bookmark{padding:12px 15px;margin-bottom:14px;border-radius:12px;background:#f8eadc}
+.adult-bookmark small,.adult-bookmark b{display:block}
+.adult-bookmark p{margin:4px 0}
+.life-door{display:flex;align-items:center;gap:9px;margin-top:10px}
+.life-door small{color:#765e55;font-size:12px}
+@media(max-width:410px){.chapter-rail b{font-size:10px}.adult-metric i{display:none}.adult-metric b{font-size:12px}.adult-panel{padding:9px}}
+@media(max-width:799px){
+ .town-strip .stripdate{min-width:0;flex:1;white-space:normal}
+ .town-strip .stripstats{flex:none}
+ .town-strip .remaining{white-space:normal;max-width:65px;line-height:1.15;flex:none}
+}
