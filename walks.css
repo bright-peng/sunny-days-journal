@@ -1,0 +1,37 @@
+/* Small finds are optional: the map and first quest remain the primary route. */
+.ramble-strip{margin:13px 0 4px;display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid #e2cebd;border-radius:15px;padding:10px 11px;background:#f9efe0}
+.ramble-text,.ramble-buttons{display:flex;align-items:center;gap:8px}
+.ramble-mark{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:50%;background:#f0e1cc;color:#84594a}
+.ramble-text p{margin:.15rem 0;color:#735b51;font-size:13px}
+.ramble-buttons button{white-space:nowrap;min-height:38px}
+[data-hour="2"] .town-map::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(145deg,#65487038,#ffaa6960);pointer-events:none}
+[data-hour="2"] .venue-art::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(136deg,#56376c32,#ffac634b);pointer-events:none}
+[data-season="冬"] .town-map::after{filter:sepia(.12) saturate(.7)}
+.venue-art .camera-hotspot{position:absolute;right:11px;bottom:10px;min-height:39px;border:1px solid #ffefd3;color:#594258;background:#fff9ebf0;padding:5px 10px;font-size:13px;border-radius:11px;box-shadow:0 3px 12px #391f3233}
+.photo-frame{margin:0 0 10px;padding:7px;background:#f8ebdc;border:1px solid #e7d6c0;border-radius:14px;overflow:hidden}
+.photo-frame img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:8px}
+.photo-frame figcaption{font-size:12px;color:#77584d;padding:5px 3px 2px}
+.album-head p{margin:0 0 12px;color:#765d52;line-height:1.5}
+.album-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.album-grid .album-tile{padding:0;overflow:hidden;border:1px solid #ead8c3;border-radius:14px;background:#fff9f0}
+.album-tile>div:last-child{padding:8px 11px}.album-tile h4{margin:.25rem 0;color:#684840}
+.album-tile p{margin:.25rem 0;font-size:13px;line-height:1.5}.album-tile small{font-size:11px}
+.album-open{display:block;width:100%;padding:0;border-radius:0}.album-open img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+.album-lock{min-height:96px;display:flex;align-items:center;justify-content:center;gap:8px;background:repeating-linear-gradient(36deg,#f5eada 0,#f5eada 9px,#f1e4d4 9px,#f1e4d4 18px);color:#845e53}
+.companion-venue .buddy-card{margin-top:6px;background:#fbf1ea}
+.buddy-face{display:block;flex:none;width:54px;height:54px;border-radius:50%;object-fit:cover;border:1px solid #d4ab99}
+.npc-speaking .buddy-face{width:70px;height:70px}
+.buddy-journal{margin-bottom:18px}.buddy-journal>p{color:#6c5147;margin-top:2px}
+.buddy-journal .buddy-note{display:flex;gap:9px;margin-bottom:8px}.buddy-note div{min-width:0}.buddy-note p{margin:.3em 0}
+.memento-tag{display:inline-flex;align-items:center;gap:4px;background:#eaf1e5;color:#496555;padding:5px 7px;border-radius:8px;font-size:13px;margin:0 5px 4px 0}
+@media(max-width:500px){
+ .ramble-strip{align-items:stretch;flex-direction:column;gap:5px;padding:8px 9px}
+ .ramble-buttons{justify-content:flex-end}.ramble-buttons button{min-height:44px}
+ .venue-art .camera-hotspot{right:6px;bottom:7px;font-size:11px;min-height:44px;padding:3px 6px}
+ .album-grid{gap:6px}.album-tile>div:last-child{padding:6px}
+ .album-tile p{font-size:12px}.album-tile h4{font-size:13px}
+ .board-title .switch{flex-wrap:wrap}
+}
+.story-friend{display:flex;align-items:center;gap:11px;background:#f6eddf;padding:10px;border-radius:13px;margin-bottom:9px}
+.story-friend .buddy-face{width:72px;height:72px}
+.story-friend b{font:700 18px var(--serif)}

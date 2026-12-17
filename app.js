@@ -1,9 +1,11 @@
-import {stats,colors,symbols,courses,shifts,careers,outfits,outings,friends,slots,levels,ranks} from './catalog.js?v=town2'
-import {age,phase,date,lesson,grade,ref,goalText,ready,fresh,benefits,blocked,act,choose,purchase,equip,allowance,isFinal,isYouthFinal,wrap,onward,valid,migrate,epilogue,questStep,questState,acceptQuest,deliverQuest,isAdult,dayLabel,adultInfo,adultActs,adultAt,adultPreview,event,endingType,careerRecord,freshAdult} from './life.js?v=wholelife'
-import {finales} from './adulthood.js?v=wholelife'
+import {stats,colors,symbols,courses,shifts,careers,outfits,outings,friends,seasons,slots,levels,ranks} from './catalog.js?v=town2'
+import {age,phase,date,lesson,grade,ref,goalText,ready,fresh,benefits,blocked,act,choose,purchase,equip,allowance,isFinal,isYouthFinal,wrap,onward,valid,migrate,epilogue,questStep,questState,acceptQuest,deliverQuest,isAdult,dayLabel,adultInfo,adultActs,adultAt,adultPreview,event,endingType,careerRecord,freshAdult,companionInfo,companionActs,companionAt,talkCompanion} from './life.js?v=ramble'
+import {finales,adultSeason} from './adulthood.js?v=wholelife'
 import {doll,icon as I} from './art.js?v=outfits3'
 import {places,keys,quests,townActions,chats,actionAt,actionMeta} from './town.js?v=town2'
-import {installGameSound} from './sound.js?v=release-ready'
+import {installGameSound} from './sound.js?v=ramble'
+import {companions} from './companions.js?v=story-rich'
+import {postcards,cardBy,readAlbum,slotOf,finds,keepCard} from './walks.js?v=ramble'
 
 const $=id=>document.getElementById(id)
 const app=$('app'),dlg=$('dialog'),audio=$('theme')
@@ -132,7 +134,7 @@ function actionCard(a){
  const target=careers[s.dream],recommended=course&&(a.p===target.p&&s.ability[target.p]<target.a||a.p===target.q&&s.ability[target.q]<target.b)
  const fee=b.money!==0?'<span class="cash">'+I('coin',14)+delta(b.money)+'</span>':''
  const energy='<span class="sp">'+I('bolt',14)+delta(-b.cost)+'</span>',joy='<span class="hp">'+I('heart',14)+delta(b.joy)+'</span>'
- const main=adult?'<span>'+html(adultPreview(s,a)||b.gains.map(([i,n])=>stats[i]+' +'+n).join(' · '))+'</span>':work?goalText(s,a).map(o=>'<span class="'+(o.now>=o.n?'done':'')+'">'+stats[o.i]+' '+o.n+'</span>').join(''):course||a.kind==='town'?b.gains.map(([i,n])=>'<span>'+stats[i]+' +'+n+'</span>').join(''):a.friend!=null?'<span>'+friends[a.friend].name+' · 友情 '+s.friends[a.friend]+'</span>':'<span>'+(a.p!=null?stats[a.p]+' +2':'恢复体力')+'</span>'
+ const main=a.kind==='bond'?'<span>伙伴支线</span>':adult?'<span>'+html(adultPreview(s,a)||b.gains.map(([i,n])=>stats[i]+' +'+n).join(' · '))+'</span>':work?goalText(s,a).map(o=>'<span class="'+(o.now>=o.n?'done':'')+'">'+stats[o.i]+' '+o.n+'</span>').join(''):course||a.kind==='town'?b.gains.map(([i,n])=>'<span>'+stats[i]+' +'+n+'</span>').join(''):a.friend!=null?'<span>'+friends[a.friend].name+' · 友情 '+s.friends[a.friend]+'</span>':'<span>'+(a.p!=null?stats[a.p]+' +2':'恢复体力')+'</span>'
  const extra=locked?I('lock',14):recommended?I('star',15):work?I('right',15):''
  const title=lesson(s,a),text=a.kind==='career'&&s.work[a.id]?ranks[grade(s.work[a.id])]+' · '+s.work[a.id]+' 次':a.kind==='shift'&&s.part[a.id]?'已做 '+s.part[a.id]+' 次':null
  return B((work?'detail ':'visitact ')+a.kind+' '+a.id,'<div class="action-name"><span class="badge">'+I(a.icon,21)+'</span><strong>'+title+'</strong><span class="marker">'+extra+'</span></div><div class="gains">'+main+'</div><div class="effect">'+fee+energy+joy+'</div>'+(text?'<small>'+text+'</small>':'')+(locked&&a.age>age(s)?'<small class="availability">'+a.age+' 岁开放</small>':''),'action'+(locked?' locked':'')+(recommended?' rec':'')+(reason&&!work?' low':''),'style="--color:'+(colors[a.p]||'#9d83ba')+'" title="'+a.desc+'"')
@@ -154,17 +156,19 @@ function gallery(){
 function diary(){
  const notes=s.log.length?s.log.slice(0,limit).map(l=>'<article><small>'+html(l.legacyDate||date(l))+'</small><h4>'+html(l.title)+'</h4><p>'+html(l.body)+'</p></article>').join('')+(s.log.length>limit?B('more','再往前翻','outline wide'):''):'<p>手记还是空白的，去安排今天的第一件事吧。</p>'
  const people=friends.map((f,i)=>'<article><h4>'+f.name+' · 见面 '+s.friends[i]+' 次</h4><p>'+f.tag+'</p><div class="hearts">'+[1,2,3,4,5,6].map(n=>'<span class="'+(s.friends[i]>=n?'lit':'')+'">'+I('heart',20)+'</span>').join('')+'</div><p>'+(s.bonds[i]?'纪念品：'+html(s.bonds[i])+' · ':'')+([1,3,6].find(n=>s.friends[i]<n)?'下段故事：第 '+[1,3,6].find(n=>s.friends[i]<n)+' 次见面':'三段故事已收齐')+'</p>'+B('go '+['stadium','park','park'][i],'去见她','pale')+'</article>').join('')
- const list=journal==='notes'?notes:journal==='friends'?people:gallery()
- return '<div class="board-title"><div class="switch">'+[['notes','日记'],['friends','伙伴'],['gallery','收藏 '+seen.length+'/'+endingCount]].map(([id,n])=>B('journal '+id,n,journal===id?'selected':'')).join('')+'</div></div><div class="journal">'+list+'</div>'
+ const list=journal==='notes'?notes:journal==='friends'?companionJournal()+people:journal==='album'?albumView():gallery()
+ return '<div class="board-title"><div class="switch">'+[['notes','日记'],['friends','伙伴'],['album','相册 '+Object.keys(readAlbum(s)).length+'/'+postcards.length],['gallery','收藏 '+seen.length+'/'+endingCount]].map(([id,n])=>B('journal '+id,n,journal===id?'selected':'')).join('')+'</div></div><div class="journal">'+list+'</div>'
 }
 function move(next,m='local'){
  if(!places[next])return
- receipt=null;sound.play('step');close();tab='venue';place=next;mode=m;preview=s.wear;render(true)
+ receipt=null;sound.play(next);close();tab='venue';place=next;mode=m;preview=s.wear;render(true)
 }
 function sign(k,m){
  const v=places[k],done=quests.some(q=>q.to===k&&questState(s,q)==='ready'),fresh=quests.some(q=>q.from===k&&questState(s,q)==='new')
- const bubble=done?'◇':fresh?'!':''
- return B('go '+k,'<span class="pin-icon">'+I(v.icon,19)+(bubble?'<i>'+bubble+'</i>':'')+'</span><span>'+ (m==='pin'?v.tag:v.name)+'</span>',m,'style="--x:'+v.x+'%;--y:'+v.y+'%;--pcolor:'+v.color+'" aria-label="进入'+v.name+(done?'，有可交付委托':fresh?'，有新委托':'')+'"')
+ const availableMemory=unfound(k).length>0
+ const newBond=buddiesAt(k).some(o=>['new','delivery'].includes(o.status))
+ const bubble=done?'◇':fresh?'!':newBond?'♡':availableMemory?'✦':''
+ return B('go '+k,'<span class="pin-icon">'+I(v.icon,19)+(bubble?'<i>'+bubble+'</i>':'')+'</span><span>'+ (m==='pin'?v.tag:v.name)+'</span>',m,'style="--x:'+v.x+'%;--y:'+v.y+'%;--pcolor:'+v.color+'" aria-label="进入'+v.name+(done?'，有可交付委托':fresh?'，有新委托':newBond?'，可和伙伴聊聊':availableMemory?'，可发现相片':'')+'"')
 }
 const townAvatar=(k,size='')=>{
  const v=places[k],[,,color]=v.npc
@@ -210,7 +214,7 @@ function firstAdult(){
 
 function townMap(){
  const stars=quests.filter(q=>questState(s,q)==='ready').length
- return '<div class="maphead"><div><div class="eyebrow">QINGCHUAN · 城镇漫步</div><h1>晴川小镇</h1><p>今天想去哪里？点地图上的地点进门。</p></div><div class="mapkey" aria-label="地图图例"><span><b>!</b> 新委托</span><span><b>◇</b> 可交付</span></div></div>'+postcardGuide()+'<div class="town-map" role="group" aria-label="晴川小镇可探索地图">'+keys.map(k=>sign(k,'pin')).join('')+'<div class="compass" aria-hidden="true">N<br>✧</div></div><div class="town-directory">'+keys.map(k=>sign(k,'loc')).join('')+'</div>'+(stars?'<p class="handoff">有 '+stars+' 件东西等你亲手交付。'+B('tab tasks','查看委托','link')+'</p>':'')+firstAdult()+(isAdult(s)?'<div class="life-door">'+B('tab profile','打开人生手记 '+I('next',16),'pale')+'<small>看看住处、个人项目和陪在身边的人。</small></div>':'')
+ return '<div class="maphead"><div><div class="eyebrow">QINGCHUAN · 城镇漫步</div><h1>晴川小镇</h1><p>今天想去哪里？点地图上的地点进门。</p></div><div class="mapkey" aria-label="地图图例"><span><b>!</b> 新委托</span><span><b>◇</b> 可交付</span><span><b>♡</b> 伙伴</span><span><b>✦</b> 相片</span></div></div>'+postcardGuide()+'<div class="town-map" role="group" aria-label="晴川小镇可探索地图">'+keys.map(k=>sign(k,'pin')).join('')+'<div class="compass" aria-hidden="true">N<br>✧</div></div><div class="town-directory">'+keys.map(k=>sign(k,'loc')).join('')+'</div>'+(stars?'<p class="handoff">有 '+stars+' 件东西等你亲手交付。'+B('tab tasks','查看委托','link')+'</p>':'')+rambleGuide()+firstAdult()+(isAdult(s)?'<div class="life-door">'+B('tab profile','打开人生手记 '+I('next',16),'pale')+'<small>看看住处、个人项目和陪在身边的人。</small></div>':'')
 }
 function strip(){
  const remaining=3-s.today.length
@@ -226,18 +230,101 @@ function sidePanel(){
  const current=quests.filter(q=>['working','ready'].includes(questState(s,q))).sort((a,b)=>Number(questState(s,b)==='ready')-Number(questState(s,a)==='ready'))
  return '<div class="fieldnotes"><div class="profile-short">'+B('tab profile',doll(outfits[s.wear],age(s)),'portable-avatar',label('查看角色'))+'<div><div class="eyebrow">MY JOURNAL</div><h3>'+html(s.name)+'</h3><p>'+outfits[s.wear].name+'</p>'+B('tab profile','查看角色 ›','link')+'</div></div><div class="sidebar-title"><h3>口袋任务本</h3>'+B('tab tasks','全部 ›','link')+'</div><div class="sidebar-tasks">'+(current.length?current.slice(0,4).map(q=>questTile(q)).join(''):'<div class="tiny-notice"><b>还没有进行中的委托</b><p>地图上的「！」表示有镇民找你。</p>'+B('tab tasks','看看小镇委托 '+I('next',15),'pale wide')+'</div>')+'</div></div>'
 }
+function rambleSeason(){
+ return seasons[s.day<52?s.day%4:adultSeason(s.day)]
+}
+function timeCaption(){
+ return ['晨光','午后','傍晚'][slotOf(s)]
+}
+function unfound(k){
+ const a=readAlbum(s)
+ return finds(s,k,rambleSeason()).filter(c=>!Object.hasOwn(a,c.id))
+}
+function photoHotspot(){
+ const c=unfound(place)[0]
+ return c?B('photo '+c.id,I('camera',18)+' 留张相片','camera-hotspot',label('拍下'+c.title)):''
+}
+function rambleGuide(){
+ const a=readAlbum(s),count=Object.keys(a).length
+ const c=postcards.find(c=>!a[c.id]&&unfound(c.place).some(y=>y.id===c.id))
+ return '<section class="ramble-strip" aria-label="晴川散步笔记"><div class="ramble-text"><span class="ramble-mark" aria-hidden="true">'+I('camera',21)+'</span><div><b>今天也可以只逛逛</b><p>'+(c?places[c.place].name+'有个很小的好时刻。去看看，不耗体力和时段。':'相册会写下每张相片出现的季节，不用今天就找齐。')+'</p></div></div><div class="ramble-buttons">'+(c?B('go '+c.place,'去'+places[c.place].tag,'pale'):'')+B('album','相册 '+count+'/'+postcards.length,'outline')+'</div></section>'
+}
+function albumView(){
+ const a=readAlbum(s)
+ return '<div class="album-head"><h3>四季相册</h3><p>有些日子值得留下一张照片，和成绩没关系。地图上的「✦」是当前能拍的地方。</p></div><div class="album-grid">'+postcards.map(c=>{
+   const r=a[c.id]
+   return '<article class="album-tile '+(r?'kept':'waiting')+'">'+(r?B('photo '+c.id,'<img src="./assets/walk-'+c.image+'.webp" alt="" loading="lazy">','album-open',label('翻看'+c.title)):'<div class="album-lock">'+I('camera',23)+'<b>'+c.season+'</b></div>')+'<div><small>'+c.season+'天 · '+c.clue+'</small><h4>'+c.title+'</h4><p>'+(r?c.captions[r.tone]:'去到这个地点，留意场景图上的「留张相片」。')+'</p></div></article>'
+ }).join('')+'</div>'
+}
+function openPhoto(id){
+ const c=cardBy(id)
+ if(!c)return
+ const r=readAlbum(s)[id]
+ if(!r&&(tab!=='venue'||!unfound(place).some(x=>x.id===c.id)))return
+ modal(c.title,'<figure class="photo-frame"><img src="./assets/walk-'+c.image+'.webp" alt=""><figcaption>'+c.season+'天 · '+places[c.place].name+'</figcaption></figure><p class="prose">'+(r?c.captions[r.tone]:c.detail)+'</p>'+(r?'<p class="subtle">收录于 '+date({day:r.day})+'</p>'+B('close','把相片放回去','primary wide'):'<p class="subtle">给今天挑一句话，不耗体力和时段。</p>'+c.captions.map((x,i)=>B('photo-keep '+c.id+' '+i,x+I('camera',16),'choice wide')).join('')))
+}
+function finishPhoto(id,tone){
+ if(tab!=='venue'||!keepCard(s,id,place,rambleSeason(),tone))return
+ sound.play('photo');save();render()
+ const c=cardBy(id)
+ modal('相片收进手记了','<figure class="photo-frame"><img src="./assets/walk-'+c.image+'.webp" alt=""><figcaption>'+places[c.place].name+'</figcaption></figure><p class="prose">'+c.captions[tone]+'</p>'+B('album','翻开相册','primary wide')+B('close','继续散步','link wide'))
+}
+const companionPicture=id=>({0:'stadium',1:'park',2:'zhixia'}[id]||'park')
+const allBuddies=()=>companions.map(c=>companionInfo(s,c.id)).filter(Boolean)
+function buddiesAt(k){
+ return allBuddies().filter(c=>c.place===k||(c.status==='delivery'&&c.target===k))
+}
+const keepsakes=o=>(o.mementos||[]).map(m=>'<span class="memento-tag">'+I('star',15)+' '+html(m)+'</span>').join('')
+const buddyStatus=o=>({new:'有新话想说',activity:'可以一起做',delivery:'等你回来',wait:'下次再见',done:'回忆已留存'}[o.status]||'聊一会儿')
+function companionVenue(){
+ const list=buddiesAt(place)
+ if(!list.length)return ''
+ return '<section class="venue-section companion-venue"><h3>熟悉的身影</h3>'+list.map(o=>B('bond '+o.id,'<img class="buddy-face" src="./assets/npc-'+companionPicture(o.id)+'.webp" alt=""><span class="who"><b>'+html(o.name)+'</b><small>'+html(o.heading||o.title)+'</small></span><span class="speaks">'+buddyStatus(o)+' '+I('right',15)+'</span>','npc-card buddy-card wide')).join('')+'</section>'
+}
+function companionJournal(){
+ const list=allBuddies()
+ return '<section class="buddy-journal"><h3>伙伴来信</h3><p>有人在等你，有些约定要留到下一次见面。都不必赶。</p>'+list.map(o=>{
+   const next=o.status==='delivery'&&o.target?o.target:o.status==='activity'&&o.target?o.target:o.place
+   return '<article class="buddy-note"><img class="buddy-face" src="./assets/npc-'+companionPicture(o.id)+'.webp" alt=""><div><small>'+buddyStatus(o)+' · '+html(o.name)+' · '+o.step+'/'+o.total+' 段</small><h4>'+html(o.title)+'</h4><p>'+html(o.summary)+'</p>'+(o.instruction?'<p class="subtle">'+html(o.instruction)+'</p>':'')+keepsakes(o)+B('go '+next,'去'+places[next].name,'pale')+'</div></article>'
+ }).join('')+'</section>'
+}
+function bondRoute(id){
+ const o=companionInfo(s,id)
+ if(!o||!['activity','delivery'].includes(o.status)||!places[o.target])return
+ move(o.target)
+ if(o.status==='activity')actionDetail(o.action)
+ else talkWith(id)
+}
+function talkWith(id){
+ if(!s||tab!=='venue')return
+ const o=companionInfo(s,id)
+ if(!o||!buddiesAt(place).some(x=>x.id===id))return
+ sound.play('friend')
+ if((o.status==='new'||o.status==='delivery')&&talkCompanion(s,id,place)){
+   save();render()
+   return
+ }
+ const dest=o.target&&places[o.target]?o.target:o.place
+ const next=o.status==='activity'&&o.action
+   ?dest===place?B('visitact bond '+o.action.id,'一起做吧','primary wide'):B('go '+dest,'去'+places[dest].name,'primary wide')
+   :o.status==='delivery'&&dest!==place?B('go '+dest,'去'+places[dest].name,'primary wide'):''
+ modal(html(o.name)+' · '+html(o.title),'<div class="npc-speaking"><img class="buddy-face" src="./assets/npc-'+companionPicture(o.id)+'.webp" alt=""><div><div class="eyebrow">'+buddyStatus(o)+'</div><p>'+html(o.summary)+'</p></div></div>'+
+ (o.instruction?'<p class="subtle">'+html(o.instruction)+'</p>':'')+keepsakes(o)+next+B('close','改天再聊','link wide'))
+}
 function scene(){
  const v=places[place],loc=actionMeta(place).concat(v.groups),mature=isAdult(s),activities=mature?adultActs(s).filter(a=>adultAt(a.id)===place):[]
  const jobs=place==='market'&&mode==='jobs'
  const shop=place==='market'&&mode==='shop'
+ const partnerActs=companionActs(s,place)
  const localTasks=quests.filter(q=>(q.from===place&&questState(s,q)==='new')||(q.to===place&&questState(s,q)==='ready'))
  const marketButtons=place==='market'?'<div class="venue-tour">'+[['local','集市街角'],['shop','服装店'],['jobs','招聘板']].map(([id,n])=>B('market '+id,n,mode===id?'selected':'')).join('')+'</div>':''
  const stars=place==='museum'?'<section class="observatory-call"><div><small>星光科技馆 · 图形挑战</small><b>把打乱的星空接起来</b></div>'+B('observatory',I('star',17)+' 星图修复 · 三关小游戏','pale')+'</section>':''
+ const partnerCards=partnerActs.length?'<section class="venue-section friend-venue"><h3>和伙伴一起做</h3><div class="actions">'+partnerActs.map(actionCard).join('')+'</div></section>':''
  const adultCards=activities.length?'<section class="venue-section"><h3>成年生活</h3><div class="actions">'+activities.map(actionCard).join('')+'</div></section>':''
  const event=loc.map(([title,kind,list])=>'<section class="venue-section"><h3>'+title+'</h3><div class="actions">'+list.map(i=>actionCard(ref(kind,i,s.day))).join('')+'</div></section>').join('')
  const post=jobs?'<section class="venue-section"><h3>集市招聘板</h3><p class="hint">16 岁可兼职，18 岁可入职。点击岗位看要求，合适的话再去它所在的地方。</p><h4>兼职摊位</h4><div class="actions">'+shifts.map(actionCard).join('')+'</div><h4>正式工作</h4><div class="actions">'+careers.map(actionCard).join('')+'</div></section>':''
  const any=localTasks.some(q=>questState(s,q)==='ready')?'有委托可交付':localTasks.length?'有新委托':'聊会儿'
- return '<div class="venue-head">'+B('tab map',I('left',16)+'小镇地图','outline return')+'<span>镇内走动不耗时</span></div><div class="venue-art '+(mature&&place==='home'?lifeArt(age(s)):v.art)+'" style="--pcolor:'+v.color+'"><div><div class="eyebrow">晴川小镇 · '+v.tag+'</div><h1>'+v.name+'</h1></div></div><p class="venue-intro">'+((mature&&place==='home')?'这间小屋会一点点变成你想要的样子。':v.desc)+'</p>'+receiptLine()+marketButtons+(shop?wardrobe():jobs?post:'<section class="venue-section"><h3>今天遇见了</h3>'+B('npc '+place,townAvatar(place)+'<span class="who"><b>'+v.npc[0]+'</b><small>'+v.npc[1]+'</small></span><span class="speaks">'+any+' '+I('right',15)+'</span>','npc-card wide')+'</section>'+stars+adultCards+event)
+ return '<div class="venue-head">'+B('tab map',I('left',16)+'小镇地图','outline return')+'<span>'+timeCaption()+' · 走动不耗时</span></div><div class="venue-art '+(mature&&place==='home'?lifeArt(age(s)):v.art)+'" style="--pcolor:'+v.color+'"><div><div class="eyebrow">晴川小镇 · '+v.tag+'</div><h1>'+v.name+'</h1></div>'+photoHotspot()+'</div><p class="venue-intro">'+((mature&&place==='home')?'这间小屋会一点点变成你想要的样子。':v.desc)+'</p>'+receiptLine()+marketButtons+(shop?wardrobe():jobs?post:'<section class="venue-section"><h3>今天遇见了</h3>'+B('npc '+place,townAvatar(place)+'<span class="who"><b>'+v.npc[0]+'</b><small>'+v.npc[1]+'</small></span><span class="speaks">'+any+' '+I('right',15)+'</span>','npc-card wide')+'</section>'+companionVenue()+partnerCards+stars+adultCards+event)
 }
 function questTile(q,full=false){
  const k=questState(s,q),step=questStep(s,q),ready=k==='ready',done=k==='done',future=k==='locked'
@@ -274,21 +361,37 @@ function handleQuest(q,delivery){
    modal('接下委托','<p class="prose">'+q.intro+'</p>'+B('go '+next,'去做第一步 · '+places[next].name,'primary wide')+B('close','晚一点去','link wide'))
  }
 }
+function residentLine(k){
+ const today=timeCaption(), season=rambleSeason(), done=quests.filter(q=>q.to===k&&questState(s,q)==='done').at(-1)
+ if(done&&s.day%2===0)return '我还记得你送来的「'+done.item+'」。有些小事，后来帮了大忙。'
+ if(s.energy<=24)return '先坐一会儿吧。'+(k==='home'?'沙发那边是暖的。':'今天没做完的事，过些时候也还在。')
+ if(s.free&&k==='home')return '不用看钟。把窗打开一点，听听小镇今天说什么。'
+ const greetings={
+   school:{晨光:'早呀，黑板是空的。今天有没有什么想试一试？',午后:'粉笔放在窗边了。窗户开着，别让练习本飞走。',傍晚:'走廊的灯刚亮。明天再来答不出来的问题，也可以。'},
+   stadium:{晨光:'跑道刚晒暖，要不要先走一圈？',午后:'坐坐再跑吧。看台上这半边刚好有阴凉。',傍晚:'那盏灯亮了就算最后一圈。你不用跟谁比。'},
+   museum:{晨光:'我刚擦好透镜。今天先把一个问号带进来？',午后:'日光照到桌上了。现在看三棱镜正合适。',傍晚:'穹顶一会儿就要暗下来，星星要等眼睛习惯它。'},
+   market:{晨光:'第一炉刚好出炉。来，我把最歪的一只留给你。',午后:'正忙到差一点把账本拿去和面。坐一会儿再走。',傍晚:'第一盏灯挂上去了。你看，河里也多了一盏。'},
+   park:{晨光:'今天风很轻，连最靠河的风铃都还没响。',午后:'坐在这边吧。光一会儿会从你鞋尖上过去。',傍晚:'刚才看到一束灯影。我还没决定要不要把它画下来。'},
+   home:{晨光:'壶里的水还是热的。出门之前，记得尝一口。',午后:'把包随便放。屋里今天没有一件急事。',傍晚:'不管今天去了哪里，锅里都给你留了一口热的。'}
+ }
+ if(season==='冬'&&k==='market'&&s.day%2)return '手指冷就先靠一下炉子。栗子要剥慢一点才不会散。'
+ return greetings[k]?.[today]||'给你留了一个位置。想坐一会儿吗？'
+}
 function talk(k){
  if(!places[k]||tab!=='venue'||k!==place)return
  const v=places[k]
  const local=quests.filter(q=>q.from===k&&questState(s,q)==='new'||q.to===k&&questState(s,q)==='ready')
- modal(v.npc[0],'<div class="npc-speaking">'+townAvatar(k)+'<div><div class="eyebrow">'+v.npc[1]+'</div><p>'+(['“走得刚刚好。要不要来坐一会儿？”','“给你留了个位置。今天想聊什么？”','“你来了！我手边正好有一件有趣的小事。”'][(s.day+keys.indexOf(k))%3])+'</p></div></div>'+local.map(q=>questTile(q)).join('')+chats[k].map(([text],i)=>B('reply '+k+' '+i,text+I('right',16),'choice wide')).join(''))
+ modal(v.npc[0],'<div class="npc-speaking">'+townAvatar(k)+'<div><div class="eyebrow">'+v.npc[1]+'</div><p>'+html(residentLine(k))+'</p></div></div>'+local.map(q=>questTile(q)).join('')+chats[k].map(([text],i)=>B('reply '+k+' '+i,text+I('right',16),'choice wide')).join(''))
 }
 function reply(k,i){
  modal(places[k].npc[0],'<div class="npc-speaking">'+townAvatar(k)+'<p class="prose">'+chats[k][i][1]+'</p></div>'+B('npc '+k,'继续聊聊','primary wide')+B('close','在这里转转','link wide'))
 }
-function actionLocation(a){return a.kind==='adult'?adultAt(a.id):actionAt(a.kind,a.id)}
+function actionLocation(a){return a.kind==='bond'?companionAt(a.id):a.kind==='adult'?adultAt(a.id):actionAt(a.kind,a.id)}
 function actionDetail(a){
  if(!a||tab!=='venue'||actionLocation(a)!==place)return
  const err=blocked(s,a),b=benefits(s,a),v=places[place],quiz=a.kind==='town'
  const reward='<div class="tags">'+[...b.gains.map(([i,p])=>stats[i]+' +'+p),b.money?'零钱 '+delta(b.money):null,b.cost?'体力 '+delta(-b.cost):null,b.joy?'快乐 '+delta(b.joy):null,...(b.extras||[])].filter(Boolean).map(t=>'<span>'+t+'</span>').join('')+'</div>'
- modal(lesson(s,a),'<div class="eyebrow">'+v.name+' · '+(slots[s.today.length]||'今日已满')+'</div><p class="prose">'+(quiz?a.question:a.desc)+'</p>'+reward+(err?'<p class="task-progress">'+err+'</p>'+quickPath(err):quiz?a.options.map((t,i)=>B('answer '+a.id+' '+i,(i+1)+'. '+t,'choice wide')).join(''):B('act '+a.kind+' '+a.id,a.kind==='course'?'开始上课':a.friend!=null?'一起出发':'就做这件事','primary wide')))
+ modal(lesson(s,a),'<div class="eyebrow">'+v.name+' · '+(slots[s.today.length]||'今日已满')+'</div><p class="prose">'+(quiz?a.question:a.desc)+'</p>'+reward+(err?'<p class="task-progress">'+err+'</p>'+quickPath(err):quiz?a.options.map((t,i)=>B('answer '+a.id+' '+i,(i+1)+'. '+t,'choice wide')).join(''):B('act '+a.kind+' '+a.id,a.kind==='course'?'开始上课':a.kind==='bond'?'帮她做这件事':a.friend!=null?'一起出发':'就做这件事','primary wide')))
 }
 function answer(a,i){
  if(!a||tab!=='venue'||actionAt(a.kind,a.id)!==place||blocked(s,a))return
@@ -303,10 +406,10 @@ function currentView(){
 
 function render(reset=false){
  if(!s)return cover()
- sound.stage((s.free||adultInfo(s)?.retired)?'retired':isAdult(s)?'adult':'town')
+ sound.stage((s.free||adultInfo(s)?.retired)?'retired':slotOf(s)===2?'evening':isAdult(s)?'adult':'town')
  const pos=window.scrollY
  const focusCommand=usingKeyboard&&app.contains(document.activeElement)?document.activeElement?.dataset.do:null
- app.innerHTML='<div class="game town-game">'+top()+(saveError?'<div class="warning">此浏览器无法自动存档，请在设定里导出手记。</div>':'')+'<main class="towndesk">'+strip()+'<div class="town-layout"><section class="world">'+currentView()+'</section><div class="town-side">'+schedule()+sidePanel()+'</div></div><nav aria-label="游戏菜单">'+navs.map(([id,icon,n])=>B('tab '+id,I(icon,19)+n,tab===id||tab==='venue'&&id==='map'?'selected':'','aria-pressed="'+(tab===id||tab==='venue'&&id==='map')+'"')).join('')+'</nav></main></div>'
+ app.innerHTML='<div class="game town-game" data-hour="'+slotOf(s)+'" data-season="'+rambleSeason()+'">'+top()+(saveError?'<div class="warning">此浏览器无法自动存档，请在设定里导出手记。</div>':'')+'<main class="towndesk">'+strip()+'<div class="town-layout"><section class="world">'+currentView()+'</section><div class="town-side">'+schedule()+sidePanel()+'</div></div><nav aria-label="游戏菜单">'+navs.map(([id,icon,n])=>B('tab '+id,I(icon,19)+n,tab===id||tab==='venue'&&id==='map'?'selected':'','aria-pressed="'+(tab===id||tab==='venue'&&id==='map')+'"')).join('')+'</nav></main></div>'
 
  if(reset)window.scrollTo(0,0)
  else if(pos)window.scrollTo(0,pos)
@@ -320,7 +423,11 @@ function render(reset=false){
 }
 function showStory(){
  const entry=event(s)
- modal(entry.title,'<div class="illustration '+(s.pending.startsWith('f')?'town':lifeArt(age(s)))+'"></div><div class="eyebrow">'+date(s)+' · 小镇来信</div><p class="prose">'+entry.body+'</p>'+entry.choices.map((x,i)=>B('choice '+i,'<b>'+x.label+'</b><span>'+html(x.hint||stats[x.skill]+' +5')+'</span>','choice wide')).join('')+B('home','稍后读 · 回封面','link wide'),true)
+ if(!entry)return
+ const c=entry.companion===undefined?null:companions.find(x=>x.id===entry.companion)
+ const art=entry.place&&places[entry.place]?places[entry.place].art:s.pending.startsWith('f')?'town':lifeArt(age(s))
+ const frame=c?'<div class="story-friend"><img class="buddy-face" src="./assets/npc-'+companionPicture(c.id)+'.webp" alt=""><div><div class="eyebrow">'+(entry.delivery?'把约定完成':'伙伴故事')+'</div><b>'+html(c.name)+'</b></div></div>':'<div class="illustration '+art+'"></div>'
+ modal(html(entry.title),frame+'<div class="eyebrow">'+date(s)+' · '+(c?'晴川来信':'小镇来信')+'</div><p class="prose">'+html(entry.body)+'</p>'+entry.choices.map((x,i)=>B('choice '+i,'<b>'+html(x.label)+'</b><span>'+html(x.hint||stats[x.skill]+' +5')+'</span>','choice wide')).join('')+(c?B('bond-later','晚一点再聊','link wide'):B('home','稍后读 · 回封面','link wide')),true)
 }
 function showEnding(){
  const e=epilogue(s),youth=endingType(s)==='youth'
@@ -339,7 +446,7 @@ function perform(a){
  sound.play(benefits(s,a).money>0?'reward':'success');receipt={title:v.name+' · 已完成',summary:v.desc};close();save();render()
  if(s.pending&&v.progress.length)toast(v.progress.join(' · '),true)
  if(!s.pending){
-   if(v.highlight||v.progress.length)modal(v.highlight||'委托进度','<p>'+a.desc+'</p><p class="subtle">'+v.desc+'</p>'+v.progress.map(t=>'<p class="task-progress">'+t+'</p>').join('')+B('close','记在手记里','primary wide'))
+   if(v.highlight||v.progress.length)modal(v.highlight||'委托进度','<p>'+a.desc+'</p><p class="subtle">'+v.desc+'</p>'+v.progress.map(t=>'<p class="task-progress">'+t+'</p>').join('')+(a.kind==='bond'?B('bond-go '+a.companion,'回去把成果交给她 '+I('next',16),'primary wide')+B('close','先在这儿看看','link wide'):B('close','记在手记里','primary wide')))
    else toast(v.name+' · '+v.desc)
  }
 }
@@ -405,10 +512,16 @@ document.addEventListener('click',e=>{
  case 'mode':mode=x;render();break
  case 'go':move(x);break
  case 'jobboard':move('market','jobs');break
- case 'observatory':import('./observatory.js?v=release-ready').then(m=>m.openObservatory({slot:active})).catch(()=>toast('星图暂时没能打开，请重试。'));break
+ case 'observatory':import('./observatory.js?v=ramble').then(m=>m.openObservatory({onCue:kind=>sound.play(kind)})).catch(()=>toast('星图暂时没能打开，请重试。'));break
  case 'shop':move('market','shop');break
  case 'market':mode=x;render();break
  case 'npc':talk(x);break
+ case 'bond':talkWith(i);break
+ case 'bond-go':bondRoute(i);break
+ case 'bond-later':if(s?.pending?.startsWith('c')){s.pending=null;save();close();render()}break
+ case 'album':close();tab='diary';journal='album';render(true);break
+ case 'photo':openPhoto(x);break
+ case 'photo-keep':finishPhoto(x,+y);break
  case 'reply':reply(x,+y);break
  case 'task':questDetail(quests[i]);break
  case 'acceptq':handleQuest(quests[i],false);break
@@ -422,8 +535,10 @@ document.addEventListener('click',e=>{
    render(true)
    break
  case 'choice':{
-   const v=choose(s,i);if(!v)return;sound.play('page');save();render()
-   modal('写进手记','<p class="prose">'+v.reply+'</p><p class="subtle">'+v.desc+'</p>'+B('close','继续 '+I('next',16),'primary wide'));break
+   const v=choose(s,i);if(!v)return;sound.play(v.delivery?'reward':v.companion!==undefined?'friend':'page');save();render()
+   const o=v.companion===undefined?null:companionInfo(s,v.companion)
+   const extra=o?.status==='activity'?B('bond-go '+o.id,'去'+places[o.target].name+'看看 '+I('next',16),'primary wide')+B('close','晚一点再去','link wide'):B('close','继续 '+I('next',16),'primary wide')
+   modal(v.delivery?'把今天留作纪念':'写进手记','<p class="prose">'+html(v.reply)+'</p><p class="subtle">'+html(v.desc)+'</p>'+extra);break
  }
  case 'detail':showJob(ref(x,+y,s.day));break
  case 'pin':s.dream=i;save();close();tab='profile';render(true);toast('志愿已改为 '+careers[i].name);break
@@ -435,7 +550,7 @@ document.addEventListener('click',e=>{
    else if(s.cash<outfits[i].price)toast('还差 '+(outfits[i].price-s.cash)+' 零钱')
    else modal('买下「'+outfits[i].name+'」？','<p>花费 '+outfits[i].price+' 零钱，买好后会直接换上。还剩 '+(s.cash-outfits[i].price)+' 零钱。</p>'+B('confirm '+i,'确认购买','primary wide')+B('close','再看看','link wide'))
    break
- case 'confirm':if(purchase(s,i)){sound.play('reward');save();close();render();toast('换上了新衣服。'+outfits[i].desc)}break
+ case 'confirm':if(purchase(s,i)){sound.play('wardrobe');save();close();render();toast('换上了新衣服。'+outfits[i].desc)}break
  case 'end':finish();break
  case 'next':next();break
  case 'onward':sound.play('page');close();tab='map';onward(s);save();render(true);break

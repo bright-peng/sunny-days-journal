@@ -1,4 +1,4 @@
-"""Generate two original stage loops for Sunny Days Journal (NumPy + FFmpeg)."""
+"""Generate original stage and evening loops for Sunny Days Journal (NumPy + FFmpeg)."""
 from pathlib import Path
 import subprocess, tempfile, wave
 import numpy as np
@@ -80,5 +80,26 @@ def build(bars, beats, bpm, bright, name, file):
    w.writeframes(np.int16(mix*32767).tobytes())
   subprocess.run(['ffmpeg','-hide_banner','-v','error','-y','-i',str(wav),'-codec:a','libmp3lame','-b:a','48k','-metadata',f'title={name}','-metadata','album=晴日手记',str(ROOT/file)],check=True)
 
-build(adult,4,76,True,'给明天留一盏灯','adult-theme.mp3')
-build(retired,3,58,False,'河岸，晚一点见','retired-theme.mp3')
+evening=[
+ (45,[57,60,64,69],[72,None,76,None,74,None]),
+ (41,[53,57,60,65],[72,None,69,72,77,None]),
+ (48,[55,60,64,67],[76,79,None,81,79,None]),
+ (43,[55,59,62,67],[74,None,72,None,71,None]),
+ (45,[57,60,64,69],[72,76,None,79,81,None]),
+ (40,[55,59,64,67],[79,None,76,74,71,None]),
+ (41,[53,57,60,65],[72,77,None,76,72,None]),
+ (43,[55,59,62,67],[74,None,79,77,74,None]),
+ (45,[57,60,64,69],[76,None,81,83,84,None]),
+ (41,[53,57,60,65],[81,None,77,None,76,None]),
+ (48,[55,60,64,67],[79,76,74,None,72,None]),
+ (43,[55,59,62,67],[71,None,74,77,79,None]),
+ (38,[53,57,60,65],[77,None,74,72,69,None]),
+ (40,[55,59,64,67],[71,None,76,None,74,None]),
+ (41,[53,57,60,65],[72,76,None,72,69,None]),
+ (45,[57,60,64,69],[72,None,76,None,69,None]),
+]
+
+if __name__=='__main__':
+    build(adult,4,76,True,'给明天留一盏灯','adult-theme.mp3')
+    build(retired,3,58,False,'河岸，晚一点见','retired-theme.mp3')
+    build(evening,3,62,False,'等风铃响过','evening-theme.mp3')

@@ -4,7 +4,7 @@ import zipfile, sys
 root=Path(__file__).resolve().parents[1]
 target=Path(sys.argv[1]).expanduser().resolve()
 target.parent.mkdir(parents=True,exist_ok=True)
-entry=['index.html','privacy.html','app.js','art.js','catalog.js','life.js','story.js','town.js','adulthood.js','observatory.js','sound.js','style.css','observatory.css']
+entry=['index.html','privacy.html','app.js','art.js','catalog.js','life.js','story.js','town.js','adulthood.js','observatory.js','sound.js','style.css','observatory.css','walks.css','walks.js','companions.js']
 assets=sorted(p for p in (root/'assets').glob('*') if p.is_file() and p.name not in {'heroine-detail.webp','heroine-wardrobe.webp'})
 with zipfile.ZipFile(target,'w',compression=zipfile.ZIP_DEFLATED) as z:
  for p in [root/n for n in entry]+assets:

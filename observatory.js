@@ -19,7 +19,7 @@ export function move(l,trail,dir){
  return [...trail,[nx,ny]]
 }
 let current
-export function openObservatory(){
+export function openObservatory({onCue}={}){
  if(current?.open)return
  const doc=document,returnTo=doc.activeElement
  // Independent, optional score records cannot invalidate main saves.
@@ -62,10 +62,14 @@ export function openObservatory(){
    if(focus){const target=dialog.querySelector('[data-ob="'+focus+'"]:not(:disabled)')||dialog.querySelector('.star-grid');target?.focus({preventScroll:true})}
  }
  function step(i,focus){
-   const l=levels[level],next=move(l,trail,i)
+   const l=levels[level],previous=trail,next=move(l,trail,i)
    notice=next===trail?'那一格走不通。':''
    trail=next
-   if(completed(l,trail))remember(trail.length-1)
+   if(completed(l,trail)){
+     remember(trail.length-1)
+     if(next!==previous)onCue?.('reward')
+   }else if(next!==previous&&collected(l,trail)>collected(l,previous))onCue?.('success')
+   else if(next!==previous)onCue?.('step')
    paint(focus)
  }
  dialog.addEventListener('click',e=>{

@@ -2,7 +2,8 @@ import {courses,shifts,careers,outings,outfits,stats,friends,slots,seasons,level
 import {story,dayKey} from './story.js?v=town2'
 import {quests,places,townActions} from './town.js?v=town2'
 import {adultAge,adultSeason,adultKey,adultEvent,lastDay,adultDays,initialAdult,laterActions,adultAt,homes,paths,goals,bonds,finales} from './adulthood.js?v=wholelife'
-export {adultAt}
+import {companions,bondActs,bondInfo,companionAt,companionState,bondEvent,makeConnections,validConnections} from './companions.js?v=story-rich'
+export {adultAt,companionAt}
 
 export const total=52
 const zeros=n=>Array(n).fill(0)
@@ -14,13 +15,13 @@ export const adultPhase=s=>age(s)<30?'独立起步':age(s)<42?'安居与尝试':
 export const phase=s=>isAdult(s)?adultPhase(s):age(s)<13?'小学时光':age(s)<16?'初中时光':age(s)<18?'高中时光':'青年时光'
 export const advanceAge=s=>age({day:s.day+1})
 export const dayLabel=s=>s.free?'退休后 · 自由篇':isAdult(s)?'成年篇 '+(s.day-total+1)+' / '+adultDays+' 幕':'第 '+(s.day+1)+' / '+total+' 天'
-export const event=s=>s.pending?.startsWith('a')?adultEvent(s):story(s)
+export const event=s=>s.pending?.startsWith('c')?bondEvent(s):s.pending?.startsWith('a')?adultEvent(s):story(s)
 const seasonDay=day=>day<total?day:adultSeason(day)
 
 export const lesson=(s,x)=>x.kind!=='course'?x.name:age(s)<13?x.name:age(s)<18?x.mid:x.late
 export const grade=n=>levels.filter(x=>n>=x).length-1
 export const outfit=s=>outfits[s.wear]
-export const ref=(kind,id,day)=>({course:courses,career:careers,shift:shifts,play:outings(seasonDay(day)),town:townActions,adult:laterActions})[kind]?.[id]
+export const ref=(kind,id,day)=>({course:courses,career:careers,shift:shifts,play:outings(seasonDay(day)),town:townActions,adult:laterActions,bond:bondActs})[kind]?.[id]
 export const goalText=(s,a)=>{
  const assist=s.life&&a.kind==='career'?Math.min(s.life.redirect,5)*4:0
  return [[a.p,a.a],[a.q,a.b]].map(([i,base])=>{const n=base-assist;return {i,n,now:s.ability[i],label:stats[i]+' '+s.ability[i]+'/'+n}})
@@ -88,6 +89,7 @@ const extras=(s,a)=>{
 }
 export const adultPreview=(s,a)=>a?.kind==='adult'?extras(s,a).join(' · '):''
 export function benefits(s,a){
+ if(a.kind==='bond')return {cost:a.c,joy:a.joy,money:0,gains:[[a.p,3]],extras:['完成同行，可回去交付']}
  if(a.kind==='adult')return {cost:a.c,joy:a.joy,money:a.money,gains:[[a.p,a.n]],extras:extras(s,a)}
  const perk=outfit(s).perk, school=a.kind==='course',play=a.kind==='play'||a.kind==='town',work=a.kind==='career'
  const cost=a.c-(perk==='ease'&&!play?5:0)
@@ -107,7 +109,10 @@ export function blocked(s,a){
  if(s.today.length>=3)return '今天已排满，请结束今天'
  if(a.age>age(s))return a.age+' 岁开放'
  if(a.kind==='career'&&s.life?.retired)return '已从正式岗位退休，可去集市做社区工作'
- if(a.kind==='adult'){
+ if(a.kind==='bond'){
+   const state=companionInfo(s,a.companion)
+   if(!state||state.status!=='activity'||state.action.id!==a.id)return '先到镇民所在地点聊聊，接下这一章'
+ }else if(a.kind==='adult'){
    const l=s.life
    if(!l)return '成年篇开放'
    if(a.improve&&l.level>=3)return '居所已修整完成'
@@ -120,7 +125,7 @@ export function blocked(s,a){
  const b=benefits(s,a)
  if(s.cash+b.money<0)return '零钱不足'
  if(b.cost>s.energy)return '体力不足，去小睡或结束今天吧'
- if(a.kind!=='play'&&a.kind!=='town'&&(a.kind!=='adult'||a.joy<0)&&s.joy<20)return '快乐低于 20，先去放松一下吧'
+ if(a.kind!=='play'&&a.kind!=='town'&&a.kind!=='bond'&&(a.kind!=='adult'||a.joy<0)&&s.joy<20)return '快乐低于 20，先去放松一下吧'
  return ''
 }
 function note(s,title,body){s.log.unshift({day:s.day,title,body});s.log.length=Math.min(s.log.length,500)}
@@ -169,10 +174,33 @@ export function act(s,a){
  note(s,slots[s.today.length]+' · '+name,a.desc+' '+desc)
  s.today.push({kind:a.kind,id:a.id})
  const progress=progressQuests(s,a)
+ if(a.kind==='bond'){
+   s.connections[a.companion].phase=2
+   const p=companions[a.companion],msg='已完成同行。回'+places[p.place].name+'交给'+p.name+'。'
+   progress.push(msg);note(s,'同行进度 · '+p.name,msg)
+ }
  return {name,desc,highlight:highlight.trim(),progress}
+
 }
 export function choose(s,i){
  const entry=event(s),pick=entry?.choices[i];if(!pick)return false
+ if(entry.companion!==undefined){
+   const state=s.connections[entry.companion],p=companions[entry.companion]
+   const delivery=entry.delivery
+   const gains=[[pick.skill,delivery?4:2]]
+   const changes=effects(s,{gains,money:delivery?18+state.chapter*4:0,joy:delivery?7:2,cost:0})
+   if(delivery){
+     state.keeps.push(i);state.chapter++;state.phase=0;state.earliest=s.day+1
+     changes.push('收藏 · '+pick.keepsake)
+     if(s.life)changes.push(...impacts(s,{care:i===0?2:3}))
+   }else{
+     state.plans.push(i);state.phase=1
+     changes.push('下一站 · '+places[bondActs[entry.companion*6+state.chapter].place].name)
+   }
+   s.pending=null
+   note(s,entry.title,pick.label+'。'+pick.reply+' '+changes.join(' · '))
+   return {reply:pick.reply,desc:changes.join(' · '),companion:p.id,delivery}
+ }
  if(pick.impact){
    const {label,skill,reply,impact}=pick
    const changes=effects(s,{gains:[[skill,5]],money:impact.money??0,joy:0,cost:0})
@@ -276,11 +304,12 @@ export function valid(s){
    &&num(s.energy,100)&&num(s.joy,100)&&num(s.cash,1e9)&&list(s.ability,6,9999)&&list(s.work,10)&&list(s.lessons,8)&&list(s.part,8)&&list(s.friends,3)
    &&Array.isArray(s.bonds)&&s.bonds.length===3&&s.bonds.every(x=>str(x,20))
    &&(s.job===null||num(s.job,9))&&Array.isArray(s.owned)&&s.owned.length>0&&s.owned.length<=12&&s.owned.every(x=>num(x,11))&&s.owned.includes(s.wear)
-   &&Array.isArray(s.today)&&s.today.length<=3&&s.today.every(t=>['course','career','shift','play','town','adult'].includes(t.kind)&&(t.kind!=='adult'||s.life)&&num(t.id,13)&&!!ref(t.kind,t.id,s.day))
+   &&Array.isArray(s.today)&&s.today.length<=3&&s.today.every(t=>['course','career','shift','play','town','adult','bond'].includes(t.kind)&&(t.kind!=='adult'||s.life)&&(t.kind!=='bond'||s.connections)&&num(t.id,17)&&!!ref(t.kind,t.id,s.day))
    &&Array.isArray(s.log)&&s.log.length<=500&&s.log.every(l=>num(l.day)&&str(l.title,80)&&str(l.body,400)&&(l.legacyDay===undefined||num(l.legacyDay,1e5)))
-   &&(s.pending===null||typeof s.pending==='string'&&/^(f[012][012]|d\d{1,2}|a\d{2})$/.test(s.pending)&&!!event(s)&&(!s.pending.startsWith('a')||s.life&&s.pending===adultKey(s.day)))
+   &&(s.pending===null||typeof s.pending==='string'&&/^(f[012][012]|d\d{1,2}|a\d{2}|c[012][md])$/.test(s.pending)&&!!event(s)&&(!s.pending.startsWith('a')||s.life&&s.pending===adultKey(s.day))&&(!s.pending.startsWith('c')||s.connections&&((s.pending.endsWith('d')?'delivery':'new')===companionInfo(s,+s.pending[1]).status)))
    &&(s.ending===null||isFinal(s)&&s.pending===null&&s.ending.id===epilogue(s).id&&record(s.ending,18))
    &&(s.last===undefined||str(s.last,40))
+   &&(s.connections===undefined||validConnections(s))
    &&(s.town===undefined||Array.isArray(s.town)&&s.town.length===quests.length&&s.town.every((step,i)=>num(step,quests[i].needs.length+2)&&(step===0||age(s)>=quests[i].age)))
  }catch{return false}
 }
@@ -319,4 +348,16 @@ export function deliverQuest(s,q,place){
  const d=effects(s,{money,gains:[[skill,5]],joy,cost:0}).join(' · ')
  note(s,'已交付 · '+q.title,q.done+' '+d)
  return d
+}
+
+export const companionInfo=(s,id)=>s?bondInfo(s,id,age(s),seasonDay(s.day)%4):null
+export const companionActs=(s,place)=>companions.map(p=>companionInfo(s,p.id))
+ .filter(info=>info?.status==='activity'&&(!place||info.target===place)).map(info=>info.action)
+export function talkCompanion(s,id,place){
+ if(!s||s.pending||s.ending)return false
+ const info=companionInfo(s,id)
+ if(!info||info.place!==place||(info.status!=='new'&&info.status!=='delivery'))return false
+ s.connections??=makeConnections()
+ s.pending='c'+id+(info.status==='delivery'?'d':'m')
+ return true
 }
