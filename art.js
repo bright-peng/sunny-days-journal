@@ -29,12 +29,32 @@ const paths={
  down:'m6 9 6 6 6-6',left:'m15 5-7 7 7 7',right:'m9 5 7 7-7 7'
 }
 export const icon=(id,size=20)=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+(paths[id]||paths.flower)+'"/></svg>'
-// Each outfit has an isolated transparent image, even in wide thumbnails.
-export function doll(o,age=10){
- const i=Number.isInteger(o?.id)&&o.id>=0&&o.id<12?o.id:0
+// Outfit images and heads are isolated assets, never cropped from a visible atlas.
+export const faceStage=age=>age>=45?'mature':age>=18?'adult':'youth'
+const faceLabels=['清透自然','甜杏雀斑','灵动杏眼']
+const decoLabels=['不戴配饰','雏菊发夹','金框眼镜','蜜桃蝴蝶结','薄荷围巾','珍珠耳饰']
+const decorations=[
+ '',
+ '<g fill="#fff7d9" stroke="#b88262" stroke-width="1.7"><path d="m139 34 11-8M140 38l13-7" stroke="#a7704a" stroke-width="3.7"/><path d="M147 25c-12-10 4-17 5-5 8-10 18 2 6 5 11 5 1 16-5 8-4 11-16 3-7-4-13 3-10-10 1-4Z"/><circle cx="151" cy="27" r="4.1" fill="#e4a242"/></g>',
+ '<g stroke="#a16b41" stroke-width="2.2"><ellipse cx="86" cy="78" rx="15.5" ry="12.5" fill="#fffbdb" fill-opacity=".13"/><ellipse cx="122" cy="78" rx="15.5" ry="12.5" fill="#fffbdb" fill-opacity=".13"/><path d="M102 78q2-4 4 0m-36-2-9-2m77 2 9-2" fill="none"/><path d="m77 80 7-8m29 8 7-8" stroke="#fff5c7" opacity=".55"/></g>',
+ '<g fill="#d77583" stroke="#8d4e64" stroke-width="1.7"><path d="M138 37q-17-16-21-7-3 10 17 12-18 5-13 12 5 4 17-9 9 15 14 10 2-5-10-14 18 2 19-5 2-12-23 1Z"/><path d="M136 42q-2 11-9 17l9-1 4 5 3-17" fill="#e89a9e"/><ellipse cx="139" cy="40" rx="5" ry="4.6" fill="#e89a9e"/><path d="m124 33 9 4m13 1 9-4" stroke="#f9afac"/></g>',
+ '<g fill="#82aa93" stroke="#456e61" stroke-width="1.8"><path d="M81 112q2-7 8-6 14 7 31 0l8 9-5 12q-25 5-44-9Z"/><path d="M117 119l10 2 7 25-11 4-8-12-6-3Z"/><path d="M83 114q19 10 36 0m2 15 7 13" fill="none" stroke="#c8dcb3" stroke-width="2.1"/></g>',
+ '<g stroke="#b17f6b" stroke-width="1.7"><path d="M66 95v6m76-6v6" fill="none"/><ellipse cx="66" cy="101" rx="4" ry="5.4" fill="#fff6e7"/><ellipse cx="142" cy="101" rx="4" ry="5.4" fill="#fff6e7"/><circle cx="65" cy="99" r="1.1" fill="#fff" stroke="none"/><circle cx="141" cy="99" r="1.1" fill="#fff" stroke="none"/></g>'
+]
+function idx(n,max){return Number.isInteger(n)&&n>=0&&n<=max?n:0}
+export function doll(o,age=10,look){
+ const i=idx(o?.id,23),face=idx(look?.face,2),accessory=idx(look?.accessory,5)
+ const stage=faceStage(age)
  const file='./assets/outfit-'+String(i).padStart(2,'0')+'.webp'
- return '<svg class="doll" role="img" aria-label="'+o.name+'" viewBox="0 0 208 326" overflow="hidden">'+
-   '<ellipse cx="104" cy="315" rx="64" ry="7" fill="#b77760" opacity=".16"/>'+
-   '<image href="'+file+'" width="208" height="320"/>'+
-   '</svg>'
+ const title=(o?.name||'雏菊校服')+'，'+faceLabels[face]+'，'+decoLabels[accessory]
+ const start='<svg class="doll" role="img" aria-label="'+title+'" viewBox="0 0 208 326" overflow="hidden">'+
+   '<ellipse cx="104" cy="315" rx="64" ry="7" fill="#b77760" opacity=".14"/>'
+ // Legacy child/default face stays pixel-identical if a player has made no changes.
+ const legacy=i<12&&stage==='youth'&&face===0
+ if(legacy)return start+'<image href="'+file+'" width="208" height="320"/>'+decorations[accessory]+'</svg>'
+ const head='./assets/face-'+stage+'-'+face+'.webp',cut=i<12?113:109
+ return start+
+   '<svg x="0" y="'+cut+'" width="208" height="'+(320-cut)+'" viewBox="0 '+cut+' 208 '+(320-cut)+'" aria-hidden="true" overflow="hidden"><image href="'+file+'" width="208" height="320"/></svg>'+
+   '<path d="M95 98h18v17q-9 5-18 0Z" fill="#f2c4a7" opacity=".95"/>'+
+   '<image href="'+head+'" width="208" height="120"/>'+decorations[accessory]+'</svg>'
 }

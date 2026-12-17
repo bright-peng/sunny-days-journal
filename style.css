@@ -446,3 +446,57 @@ dialog .modalrow h2:focus,.world h1:focus,.world h2:focus,.caption h1:focus{outl
 .observatory-call b{font-size:14px}
 .observatory-call .pale{color:#455273;background:#fafbff;border:1px solid #d8e0ef;white-space:nowrap;padding:5px 8px;font-size:12px}
 @media(max-width:370px){.observatory-call{align-items:flex-start;flex-direction:column}}
+
+/* Dress-up studio: the same live character is used in previews, the frame and the town. */
+.wardrobe-head{margin-block:4px 8px}
+.wardrobe-head .eyebrow{font-size:10px;color:#8e5144}
+.wardrobe-head h3{font-size:clamp(21px,4.6vw,28px);margin:1px 0;font-family:var(--serif)}
+.style-tabs,.style-filters{display:flex;align-items:stretch;gap:6px;padding:5px;border-radius:14px;background:#f6eee7}
+.style-tabs button,.style-filters button{min-width:0;flex:1;min-height:44px;border-radius:10px;padding:5px 7px;color:#775c50;font-size:13px}
+.style-tabs button.selected,.style-filters button.selected{background:#fffdf9;color:#9c4e47;box-shadow:0 1px 5px #8c655c1d}
+.style-filters{margin:11px 0 4px}
+.style-filters button{font-size:12px;min-height:37px}
+.dresser-preview{min-height:235px;gap:26px;align-items:center;justify-content:center;padding:12px;margin:12px 0;border:1px solid #e8d4c7;border-radius:18px;background:repeating-linear-gradient(90deg,#f9eee9,#f9eee9 22px,#fff7ef 22px,#fff7ef 44px)}
+.dresser-preview .mirror{width:clamp(106px,22%,156px);border-color:#d5ac95;border-radius:68px 68px 15px 15px;flex:none;background:radial-gradient(ellipse at 35% 12%,#fffdf8,#f8ecdc 90%);box-shadow:0 4px 13px #93664d1a}
+.dresser-preview .mirror .doll{max-height:235px}
+.dresser-preview .fitting{width:clamp(135px,43%,275px);max-width:unset;min-width:0}
+.dresser-preview .fitting h3{font-size:clamp(18px,3.5vw,23px);margin:4px 0}
+.dresser-preview .fitting p{margin:0 0 2px}
+.dresser-preview .fitting .primary,.dresser-preview .fitting .pale{margin-top:9px;max-width:100%;font-size:13px}
+.style-note{display:block;margin:4px 0;font-size:12px;color:#765a4c}
+p.style-note .link{display:inline-flex;padding:0 0 0 4px;min-height:32px;font-size:12px}
+.style-current{display:block;color:#865345;font-size:11px}
+.locked-fit{display:flex;align-items:center;gap:5px;width:fit-content;margin-top:8px;padding:6px 8px;font-size:12px;color:#8b644c;background:#f4e9dd;border:1px solid #e3cdbb;border-radius:10px}
+.outfit-group h4{font:700 15px var(--serif);margin:11px 0 6px;color:#745849}
+.outfit-group .closet{gap:7px}
+.outfit-group .closet button{min-width:0;border-radius:12px;padding:5px 3px;gap:2px;text-align:center;color:#72584e}
+.outfit-group .closet button b{font-size:12px}
+.outfit-group .closet button small{font-size:10.5px;white-space:nowrap}
+.closet-card-img{display:block;position:relative;width:100%;border-radius:9px 9px 5px 5px;background:linear-gradient(#f8f0e7,#fffaf3)}
+.closet .chosen .closet-card-img{background:linear-gradient(#fee7d9,#fff8f0)}
+.closet-card-img i{position:absolute;top:4px;right:4px;color:#855947;background:#fffaf3;border-radius:100px;padding:3px}
+.closet .unavailable{background:#fbf7f2}
+.styling-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.styling-options button{position:relative;min-width:0;display:grid;justify-items:center;align-content:start;gap:4px;padding:6px 5px 9px;border:1px solid #ead9cc;border-radius:12px;background:#fffaf4;text-align:center;color:#694c43}
+.styling-options button.chosen{border-color:#b36a5f;background:#fbece2;box-shadow:0 2px 7px #8b504721}
+.styling-options small{line-height:1.4;padding-inline:2px;min-height:2.8em;color:#7c5b50}
+.styling-options b{font-size:13px}
+.style-thumb{width:100%;height:clamp(66px,15vw,105px);overflow:hidden;background:linear-gradient(#f5e6dc,#fff7ed);border-radius:8px;display:flex;align-items:flex-start;justify-content:center}
+.style-thumb .doll{width:clamp(74px,70%,120px);height:auto;max-height:none;flex:none}
+.style-thumb .doll svg{width:100%}
+@media(max-width:500px){
+ .dresser-preview{min-height:180px;padding:9px;gap:15px}
+ .dresser-preview .mirror{width:100px}
+ .dresser-preview .fitting{width:min(52%,230px)}
+ .dresser-preview .fitting .primary,.dresser-preview .fitting .pale{padding:8px;font-size:12px}
+ .styling-options{gap:5px;margin-top:5px}
+ .styling-options button{padding:5px 2px 8px}
+ .styling-options b{font-size:12px}
+ .styling-options small{font-size:10px}
+}
+@media(max-width:350px){
+ .dresser-preview{gap:9px}
+ .dresser-preview .mirror{width:86px}
+ .outfit-group .closet button b{font-size:11px}.outfit-group .closet button small{font-size:9px}
+ .style-tabs button{font-size:12px}
+}

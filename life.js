@@ -1,4 +1,4 @@
-import {courses,shifts,careers,outings,outfits,stats,friends,slots,seasons,levels,ranks} from './catalog.js?v=town2'
+import {courses,shifts,careers,outings,outfits,faces,accessories,stats,friends,slots,seasons,levels,ranks} from './catalog.js?v=wardrobe2'
 import {story,dayKey} from './story.js?v=town2'
 import {quests,places,townActions} from './town.js?v=town2'
 import {adultAge,adultSeason,adultKey,adultEvent,lastDay,adultDays,initialAdult,laterActions,adultAt,homes,paths,goals,bonds,finales} from './adulthood.js?v=wholelife'
@@ -217,11 +217,32 @@ export function choose(s,i){
  note(s,entry.title,label+'。'+reply+' '+results.join(' · '));s.pending=null
  return {reply,desc:results.join(' · ')}
 }
+export const matchesAge=(s,o)=>!!o&&!o.classic&&age(s)>=o.minAge&&age(s)<=o.maxAge
+export const canBuyOutfit=(s,o)=>!!o&&age(s)>=o.minAge
+export function outfitProblem(s,id){
+ const o=outfits[id]
+ if(!s||!o) return '找不到这套衣装'
+ if(s.ending||s.pending)return '请先翻完这一页'
+ if(s.owned.includes(id))return ''
+ if(!canBuyOutfit(s,o))return o.minAge+' 岁起可购买'
+ if(s.cash<o.price)return '还差 '+(o.price-s.cash)+' 零钱'
+ return ''
+}
 export function purchase(s,id){
- const o=outfits[id];if(!o||s.ending||s.pending||s.owned.includes(id)||s.cash<o.price)return false
+ const o=outfits[id]
+ if(!o||outfitProblem(s,id)||s.owned.includes(id))return false
  s.cash-=o.price;s.owned.push(id);s.wear=id;note(s,'新衣 · '+o.name,'零钱 −'+o.price+' · '+o.desc);return true
 }
 export function equip(s,id){if(!s.ending&&!s.pending&&s.owned.includes(id)){s.wear=id;return true}return false}
+export const appearance=s=>s?.look??{face:0,accessory:0}
+const lookOptions={face:faces,accessory:accessories}
+export function styleLook(s,kind,id){
+ if(!s||s.ending||s.pending||!Object.hasOwn(lookOptions,kind)||!Number.isInteger(id)||!lookOptions[kind][id])return false
+ const old=appearance(s)
+ if(old[kind]===id)return true
+ s.look={...old,[kind]:id}
+ return true
+}
 export const allowance=s=>s.life?.retired?65:age(s)<13?18:age(s)<16?24:age(s)<18?30:0
 export const isYouthFinal=s=>s.day===total-1&&!s.free
 export const isFinal=s=>isYouthFinal(s)||s.day===lastDay&&!s.free
@@ -286,7 +307,7 @@ export function epilogue(s){
  ['慢慢生活的人','你在河边支了一张小桌，收集路人的快乐。有人送来会吹口哨的草叶，有人说，今天第一次睡了一个好觉。'],
  ['还没写完的答案','你把名字留在新学期的进修名单上。在职业那一栏，你认真地填下了“还想多试几次”。']
  ][id-10]
- const extra=[job?ranks[grade(s.work[id])]+job.name:'自由生活','最擅长 · '+stats[skill],job?.id===s.dream?'最初的志愿成真了':'','衣橱 '+s.owned.length+'/12'].filter(Boolean)
+ const extra=[job?ranks[grade(s.work[id])]+job.name:'自由生活','最擅长 · '+stats[skill],job?.id===s.dream?'最初的志愿成真了':'','衣橱 '+s.owned.length+' 套'].filter(Boolean)
  const after=[close?friends[best].name+' 的回信里夹着你们的「'+s.bonds[best]+'」。':'',s.promise===true?'十岁时的约定，已经好好地兑现。':s.promise===false?'下一封信正在去往未来的路上。':'',s.last?'手记的最后一行写着：“'+s.last+'”。':''].filter(Boolean).join('')
  return {id,title,body,extra,after}
 }
@@ -303,12 +324,13 @@ export function valid(s){
    return !!s&&s.v===1&&str(s.name,12)&&s.name.length>0&&num(s.dream,9)&&num(s.day,1e5)&&typeof s.free==='boolean'&&(s.life?validLife(s.life)&&(s.free?s.day>lastDay:s.day>=total&&s.day<=lastDay):s.free?s.day>=total:s.day<total)
    &&num(s.energy,100)&&num(s.joy,100)&&num(s.cash,1e9)&&list(s.ability,6,9999)&&list(s.work,10)&&list(s.lessons,8)&&list(s.part,8)&&list(s.friends,3)
    &&Array.isArray(s.bonds)&&s.bonds.length===3&&s.bonds.every(x=>str(x,20))
-   &&(s.job===null||num(s.job,9))&&Array.isArray(s.owned)&&s.owned.length>0&&s.owned.length<=12&&s.owned.every(x=>num(x,11))&&s.owned.includes(s.wear)
+   &&(s.job===null||num(s.job,9))&&Array.isArray(s.owned)&&s.owned.length>0&&s.owned.length<=outfits.length&&s.owned.every(x=>num(x,outfits.length-1))&&new Set(s.owned).size===s.owned.length&&s.owned.includes(s.wear)
    &&Array.isArray(s.today)&&s.today.length<=3&&s.today.every(t=>['course','career','shift','play','town','adult','bond'].includes(t.kind)&&(t.kind!=='adult'||s.life)&&(t.kind!=='bond'||s.connections)&&num(t.id,17)&&!!ref(t.kind,t.id,s.day))
    &&Array.isArray(s.log)&&s.log.length<=500&&s.log.every(l=>num(l.day)&&str(l.title,80)&&str(l.body,400)&&(l.legacyDay===undefined||num(l.legacyDay,1e5)))
    &&(s.pending===null||typeof s.pending==='string'&&/^(f[012][012]|d\d{1,2}|a\d{2}|c[012][md])$/.test(s.pending)&&!!event(s)&&(!s.pending.startsWith('a')||s.life&&s.pending===adultKey(s.day))&&(!s.pending.startsWith('c')||s.connections&&((s.pending.endsWith('d')?'delivery':'new')===companionInfo(s,+s.pending[1]).status)))
    &&(s.ending===null||isFinal(s)&&s.pending===null&&s.ending.id===epilogue(s).id&&record(s.ending,18))
    &&(s.last===undefined||str(s.last,40))
+   &&(s.look===undefined||s.look&&num(s.look.face,faces.length-1)&&num(s.look.accessory,accessories.length-1))
    &&(s.connections===undefined||validConnections(s))
    &&(s.town===undefined||Array.isArray(s.town)&&s.town.length===quests.length&&s.town.every((step,i)=>num(step,quests[i].needs.length+2)&&(step===0||age(s)>=quests[i].age)))
  }catch{return false}

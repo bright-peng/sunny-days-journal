@@ -76,6 +76,33 @@ const clothes=[
  ['松林来信',290,'#427966','#a67241','#edecd7','vest','ease','学习、工作少耗 5 体力'],
  ['月色晚茶',360,'#44517e','#f1c776','#dee5fa','dress','pay','工作收入 +20%'],
  ['奶油云朵',480,'#dfa59d','#ba6871','#fff8e8','apron','all','所有主课 +2'],
- ['星河漫游',680,'#735798','#e3bc62','#ebe1ff','star','dream','主课 +2 · 出游快乐 +8']
+ ['星河漫游',680,'#735798','#e3bc62','#ebe1ff','star','dream','主课 +2 · 出游快乐 +8'],
+ ['青芽背带裙',48,'#83b49a','#e5b663','#fff4d6','overall',3,'亲和主课 +2',10,17],
+ ['运动会队服',68,'#d27a77','#466275','#fff8e7','sport',2,'体魄主课 +2',10,17],
+ ['小小画家',78,'#a693ba','#765e96','#fcf3e5','apron',1,'创意主课 +2',10,17],
+ ['春游雨衣',96,'#e8b657','#945a3e','#fff6cd','sport','joy','出游快乐 +8',10,17],
+ ['河岸通勤',235,'#4f6281','#b08c67','#faf1dd','vest','pay','工作收入 +20%',18,44],
+ ['周末咖啡',190,'#b77a58','#725141','#f4e2ce','dress','joy','出游快乐 +8',18,44],
+ ['晚风礼裙',340,'#53415f','#d7b571','#e4d4f1','dress',4,'表达主课 +2',18,44],
+ ['工作室工装',280,'#498b87','#c99b62','#dceee8','overall','ease','学习、工作少耗 5 体力',18,44],
+ ['银杏长衣',355,'#ad8261','#845a41','#e8d4ba','vest','ease','学习、工作少耗 5 体力',45,Infinity],
+ ['旅行针织',310,'#897fb0','#4d6f8a','#eee4f3','vest','joy','出游快乐 +8',45,Infinity],
+ ['阳台园丁',240,'#85a18a','#debb64','#f0efdc','apron',5,'巧手主课 +2',60,Infinity],
+ ['退休茶会',455,'#944f63','#d9ae8c','#f4dad6','dress',3,'亲和主课 +2',60,Infinity]
 ]
-export const outfits=clothes.map(([name,price,base,trim,top,style,perk,desc],id)=>({id,name,price,base,trim,top,style,perk,desc}))
+export const outfits=clothes.map(([name,price,base,trim,top,style,perk,desc,minAge=10,maxAge=Infinity],id)=>({id,name,price,base,trim,top,style,perk,desc,minAge,maxAge,classic:id<12}))
+
+export const faces=[
+ {id:0,name:'清透自然',detail:'柔和眼神，保留原本的气色。'},
+ {id:1,name:'甜杏雀斑',detail:'圆圆的眼睛和小发束，鼻尖有几粒雀斑。'},
+ {id:2,name:'灵动杏眼',detail:'杏眼微微上扬，配侧分盘发。'}
+]
+export const accessories=[
+ {id:0,name:'不戴配饰',detail:'利落自然，让衣服做主角。',icon:'check'},
+ {id:1,name:'雏菊发夹',detail:'一朵小雏菊，别在发梢上。',icon:'flower'},
+ {id:2,name:'金框眼镜',detail:'细细的金属镜框，带一点书卷气。',icon:'book'},
+ {id:3,name:'蜜桃蝴蝶结',detail:'温软的蜜桃色，系住一角发丝。',icon:'heart'},
+ {id:4,name:'薄荷围巾',detail:'一圈浅绿色，把风挡在衣领外。',icon:'scissors'},
+ {id:5,name:'珍珠耳饰',detail:'两颗小小的亮点，走路时跟着摇。',icon:'star'}
+]
+export const outfitPeriod=o=>o.classic?'经典不限年龄':o.minAge===10?'10–17 岁':o.minAge===18?'18–44 岁':o.minAge===45?'45 岁起':'60 岁起'
