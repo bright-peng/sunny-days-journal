@@ -1,5 +1,5 @@
 import {stats,colors,symbols,courses,shifts,careers,outfits,faces,accessories,hairstyles,hairColors,makeups,makeupsFor,makeupStages,makeupStageFor,outfitPeriod,outings,friends,seasons,slots,levels,ranks} from './catalog.js?v=makeupbook'
-import {age,phase,date,lesson,grade,ref,goalText,ready,fresh,benefits,blocked,act,choose,purchase,equip,allowance,isFinal,isYouthFinal,wrap,onward,valid,migrate,epilogue,questStep,questState,acceptQuest,deliverQuest,isAdult,dayLabel,adultInfo,adultActs,adultAt,adultPreview,event,endingType,careerRecord,freshAdult,companionInfo,companionActs,companionAt,talkCompanion,appearance,styleLook,canBuyOutfit,outfitProblem,scheduleLabel,restPreview,setProject} from './life.js?v=lifejournal'
+import {age,phase,date,lesson,grade,ref,goalText,ready,fresh,benefits,blocked,act,choose,purchase,equip,allowance,isFinal,isYouthFinal,wrap,onward,valid,migrate,epilogue,questStep,questState,acceptQuest,deliverQuest,isAdult,dayLabel,adultInfo,adultActs,adultAt,adultPreview,event,endingType,careerRecord,freshAdult,companionInfo,companionActs,companionAt,talkCompanion,appearance,styleLook,canBuyOutfit,outfitProblem,scheduleLabel,restPreview,setProject} from './life.js?v=saveguard'
 import {finales,adultSeason,adultAction,paths,goals,projectFootprint} from './adulthood.js?v=lifejournal'
 import {doll,portrait,icon as I} from './art.js?v=makeupbook'
 import {places,keys,quests,townActions,chats,actionAt,actionMeta} from './town.js?v=town2'
@@ -18,20 +18,51 @@ const label=t=>'aria-label="'+t+'" title="'+t+'"'
 const key=i=>'sunny-life.v1.'+i
 const read=(k,d=null)=>{try{return JSON.parse(localStorage.getItem(k)??'null')??d}catch{return d}}
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}
-const slotsData=[0,1,2].map(i=>read(key(i))).map(s=>valid(s)?migrate(s):null)
+const rawSlot=i=>{try{return localStorage.getItem(key(i))}catch{return null}}
+const slotVersions=[0,1,2].map(rawSlot)
+const decodeSlot=raw=>{try{const v=JSON.parse(raw);return valid(v)?migrate(v):null}catch{return null}}
+const slotsData=slotVersions.map(decodeSlot)
+const unsavedSlots=new Set()
+function refreshSlot(i,raw=rawSlot(i)){
+ if(raw!==slotVersions[i]){
+   slotVersions[i]=raw
+   unsavedSlots.delete(i)
+   slotsData[i]=decodeSlot(raw)
+ }
+ return slotsData[i]
+}
+function refreshSlots(){slotsData.forEach((_,i)=>refreshSlot(i))}
+const changedElsewhere=Symbol('changedElsewhere')
+const saveCommands=new Set(['act','answer','acceptq','deliverq','choice','pin','style','buy','next','end','onward','bond-later','photo-keep','project-pick','guide-hide','guide-show','bond','bond-go','plan-buddy','start','accept','overwrite'])
 let active=read(key('active'),0)
 if(!Number.isInteger(active)||!slotsData[active])active=Math.max(0,slotsData.findIndex(Boolean))
+let sessionVersion=null,replacementVersion=null
 let s=null,tab='map',mode='shift',journal='notes',limit=12,preview=0,music=false,saveError=false,imported,toastTimer,mustChoose=false
 let wardrobeView='clothes',wardrobeFilter='stage',appearanceTab='face',makeupStage=null,makeupTrial=0
-let place='school',receipt=null,guidedFlow=false,hideGuide=read(key('guideHidden'),false)===true,modalAnchor=null,usingKeyboard=false
+let place='school',receipt=null,guidedFlow=false,modalAnchor=null,usingKeyboard=false
 let seen=read(key('gallery'),[])
 if(!Array.isArray(seen))seen=[]
 const navs=[['map','flower','小镇'],['dress','dress','衣橱'],['diary','pen','手记']]
 function save(){
- slotsData[active]=s
- saveError=!put(key(active),s)
+ if(rawSlot(active)!==sessionVersion)throw changedElsewhere
+ const raw=JSON.stringify(s)
+ try{
+   localStorage.setItem(key(active),raw)
+   slotVersions[active]=sessionVersion=raw
+   unsavedSlots.delete(active);saveError=false
+ }catch{unsavedSlots.add(active);saveError=true}
+ slotsData[active]=JSON.parse(raw)
  put(key('active'),active)
- if(s.ending&&!seen.includes(s.ending.id)){seen.push(s.ending.id);put(key('gallery'),seen)}
+ if(s.ending){
+   const latest=read(key('gallery'),[])
+   if(Array.isArray(latest))seen=[...new Set([...latest,...seen])]
+   if(!seen.includes(s.ending.id)){seen.push(s.ending.id);put(key('gallery'),seen)}
+ }
+}
+function recoverLatest(){
+ close()
+ if(!openSave(active))cover()
+ toast('另一个标签页更新了这本手记，已显示最新进度。这一步没有保存。',true)
 }
 function toast(message,long=false){
  clearTimeout(toastTimer)
@@ -70,10 +101,13 @@ function top(home=false){
 }
 function cover(){
  s=null;receipt=null;guidedFlow=false;tab='map';sound.stage('town');window.scrollTo(0,0)
+ refreshSlots()
+ if(!slotsData[active])active=Math.max(0,slotsData.findIndex(Boolean))
  const last=slotsData[active]
  app.innerHTML='<div class="cover quiet-cover">'+top(true)+'<main class="postcard"><div class="caption"><h1>晴日手记</h1><p>在一座小镇，慢慢长大。</p><div class="cover-buttons">'+(last?B('load '+active,'继续手记 '+I('next'),'primary wide')+'<small>'+html(last.name)+' · '+date(last)+'</small>':B('new','开始游戏 '+I('next'),'primary wide'))+'</div></div></main></div>'
 }
 function newGame(start='child'){
+ refreshSlots()
  const firstFree=slotsData.findIndex(x=>!x)
  modal(start==='adult'?'新建成年手记':'你的手记','<label>想叫什么名字？<input id="name" maxlength="12" value="小晴" autocomplete="off" /></label>'+B('start','翻开第一页 '+I('next'),'primary wide')+
   '<details class="quiet-details new-options"'+(start==='adult'?' open':'')+'><summary>其他开局选项</summary><label>从哪一页开始？<select id="begin"><option value="child">10 岁 · 童年</option><option value="adult" '+(start==='adult'?'selected':'')+'>23 岁 · 成年</option></select></label><label>想试的工作（可以改）<select id="dream">'+careers.map(x=>'<option value="'+x.id+'" '+(x.id===2?'selected':'')+'>'+x.name+'</option>').join('')+'</select></label><label>保存到哪一本？<select id="pickslot">'+slotOptions(firstFree===-1?active:firstFree)+'</select></label></details>')
@@ -86,21 +120,30 @@ function moreGame(){
 }
 const slotOptions=i=>slotsData.map((v,j)=>'<option value="'+j+'" '+(i===j?'selected':'')+'>第 '+(j+1)+' 本 · '+(v?html(v.name)+' / '+date(v):'空白')+'</option>').join('')
 function openSave(i,source){
- active=i;s=migrate(source||slotsData[i]);if(!s)return
+ const stored=refreshSlot(i)
+ if(!source&&!stored)return false
+ active=i;sessionVersion=slotVersions[i];s=source||JSON.parse(JSON.stringify(stored));saveError=unsavedSlots.has(i)
  tab='map';mode=age(s)<18?'shift':'career';preview=s.wear;wardrobeView='clothes';wardrobeFilter='stage';appearanceTab='face';makeupStage=null;makeupTrial=0;place='home';journal='notes';receipt=null;guidedFlow=false;limit=12
- sound.play('step');save();close();render(true)
+ if(source)save()
+ else put(key('active'),active)
+ sound.play('step');close();render(true)
+ return true
 }
-function acceptSave(v,i){
- if(slotsData[i]){
-   imported=v
-   modal('替换第 '+(i+1)+' 本手记？','<p>原有的「'+html(slotsData[i].name)+' · '+date(slotsData[i])+'」会被覆盖，其他手记不受影响。可先在存档里导出备份。</p>'+B('overwrite '+i,'确定替换','primary wide')+B('close','取消','link wide'))
+function acceptSave(v,i,confirmAgain=false){
+ if(!v||!Number.isInteger(i)||i<0||i>=slotsData.length)return
+ const stored=refreshSlot(i)
+ if(confirmAgain||stored||slotVersions[i]!==null){
+   imported=v;replacementVersion=slotVersions[i]
+   const notice=stored?'原有的「'+html(stored.name)+' · '+date(stored)+'」会被覆盖。':slotVersions[i]===null?'这个位置刚变为空白。':'此位置原有的存档会被覆盖。'
+   modal('替换第 '+(i+1)+' 本手记？','<p>'+notice+'其他手记不受影响。可先在存档里导出备份。</p>'+B('overwrite '+i,'确定替换','primary wide')+B('close','取消','link wide'))
  }else openSave(i,v)
 }
 function saveMenu(){
+ refreshSlots()
  modal('存档与设定','<p>每次操作都会自动保存到本浏览器。清除网站数据会丢失进度，换设备前请导出。</p>'+slotsData.map((v,j)=>'<div class="save-row"><div class="circle">'+(j+1)+'</div><div class="grow"><strong>'+(v?html(v.name):'空白手记')+'</strong><small>'+(v?date(v)+(v.ending?' · 已结局':''):'还没开始')+'</small></div>'+(v?B('export '+j,'导出','link')+B('load '+j,'读档','pale'):'')+'</div>').join('')+'<div class="pair">'+B('import','导入手记','outline')+B('new','新的人生','primary')+'</div>'+(s?B('home','返回封面','link wide'):'')+sound.settingsHtml()+'<p class="subtle"><a href="./privacy.html" target="_blank" rel="noopener">隐私说明</a></p>')
 }
 function help(){
- modal('怎么玩','<ol class="quiet-help"><li>先点小镇上方的建议，或者点地图去喜欢的地方。</li><li>一天可以安排三件事。走路、聊天和拍照都不占次数。</li><li>想休息就点「结束今天」，不必把三次用完。</li></ol>'+B('close','回去玩','primary wide')+(s&&s.day<=3&&hideGuide?B('guide-show','重新开启起步提示','outline wide'):''))
+ modal('怎么玩','<ol class="quiet-help"><li>先点小镇上方的建议，或者点地图去喜欢的地方。</li><li>一天可以安排三件事。走路、聊天和拍照都不占次数。</li><li>想休息就点「结束今天」，不必把三次用完。</li></ol>'+B('close','回去玩','primary wide')+(s&&s.day<=3&&s.guideHidden?B('guide-show','重新开启起步提示','outline wide'):''))
 }
 function meter(title,n,icon,tone){
  return '<div class="meter '+tone+'"><div>'+I(icon,16)+title+' <b>'+n+'</b></div><div class="bar" role="meter" aria-label="'+title+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+n+'"><i style="width:'+n+'%"></i></div></div>'
@@ -259,7 +302,7 @@ const townAvatar=(k,size='')=>{
 }
 // Opening suggestions and the actual quest share state, including on reload.
 function firstStep(){
- if(!s||hideGuide||s.day>3||isAdult(s))return null
+ if(!s||s.guideHidden||s.day>3||isAdult(s))return null
  const state=questState(s,quests[0])
  return {
   new:['先去见林老师','她有一件小事想请你帮忙。','去见林老师','guide-route'],
@@ -581,6 +624,7 @@ function updateMusic(){
 }
 audio.addEventListener('playing',updateMusic);audio.addEventListener('pause',updateMusic)
 function download(i){
+ if(!refreshSlot(i)){saveMenu();toast('这本手记已不在此位置。');return}
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(slotsData[i])],{type:'application/json'}))
  a.href=url;a.download='晴日手记-'+(i+1)+'-'+slotsData[i].day+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)
 }
@@ -591,6 +635,7 @@ $('file').addEventListener('change',async e=>{
    const data=JSON.parse(await file.text())
    if(!valid(data))throw Error()
    imported=migrate(data)
+   refreshSlots()
    const free=slotsData.findIndex(x=>!x)
    modal('导入手记','<p>'+html(data.name)+' · '+date(imported)+'</p><label>选择位置<select id="pickslot">'+slotOptions(free<0?active:free)+'</select></label>'+B('accept','导入','primary wide'))
  }catch{modal('无法导入','<p>请选择从《晴日手记》导出的完整 JSON 存档。你原来的手记没有变化。</p>'+B('saves','返回存档','primary wide'))}
@@ -600,13 +645,31 @@ document.addEventListener('pointerdown',()=>{usingKeyboard=false},true)
 document.addEventListener('click',e=>{
  const el=e.target.closest('button[data-do]')
  if(!el||el.disabled)return
+ const [cmd]=el.dataset.do.split(' ')
+ if(!saveCommands.has(cmd)){dispatch(el);return}
+ // Keep the version check and write in one origin-wide lock where supported.
+ // Recheck the slot inside the lock: a visible button may belong to an older copy.
+ const run=()=>{
+   if(!el.isConnected||el.disabled)return
+   try{
+     if(s&&!['start','accept','overwrite'].includes(cmd)&&rawSlot(active)!==sessionVersion)throw changedElsewhere
+     dispatch(el)
+   }catch(error){
+     if(error!==changedElsewhere)throw error
+     recoverLatest()
+   }
+ }
+ if(navigator.locks?.request)navigator.locks.request('sunny-life.v1.saves',run).catch(error=>console.error(error))
+ else run()
+})
+function dispatch(el){
  const [cmd,x,y]=el.dataset.do.split(' '),i=Number(x)
  switch(cmd){
  case 'music':setMusic();break
  case 'more-game':moreGame();break
  case 'help':help();break
- case 'guide-hide':hideGuide=true;guidedFlow=false;put(key('guideHidden'),true);render();if(usingKeyboard)pageFocus();break
- case 'guide-show':hideGuide=false;put(key('guideHidden'),false);close();tab='map';render(true);break
+ case 'guide-hide':s.guideHidden=true;guidedFlow=false;save();render();if(usingKeyboard)pageFocus();break
+ case 'guide-show':delete s.guideHidden;save();close();tab='map';render(true);break
  case 'guide-route':guideRoute();break
  case 'project-menu':projectMenu();break
  case 'project-footprint':showFootprint();break
@@ -632,12 +695,15 @@ document.addEventListener('click',e=>{
  case 'new':newGame(x);break
  case 'close':close();break
  case 'home':close();cover();break
- case 'load':openSave(i);break
+ case 'load':if(!openSave(i)){close();cover();toast('这本手记已不在此位置。')}break
  case 'start':acceptSave(($('begin').value==='adult'?freshAdult:fresh)($('name').value,+$('dream').value),+$('pickslot').value);break
  case 'export':download(i);break
  case 'import':$('file').click();break
  case 'accept':acceptSave(imported,+$('pickslot').value);break
- case 'overwrite':openSave(i,imported);imported=null;break
+ case 'overwrite':
+   if(rawSlot(i)!==replacementVersion){acceptSave(imported,i,true);toast('这本手记刚更新，请核对后再替换。',true)}
+   else {openSave(i,imported);imported=null}
+   break
  case 'mode':mode=x;render();break
  case 'go':guidedFlow=false;move(x);break
  case 'jobboard':move('market','jobs');break
@@ -715,5 +781,5 @@ document.addEventListener('click',e=>{
  case 'next':next();break
  case 'onward':sound.play('page');close();tab='map';onward(s);save();render(true);break
  }
-})
+}
 cover()

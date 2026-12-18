@@ -319,10 +319,15 @@ export function epilogue(s){
  if(isAdult(s)&&s.life){
    const l=s.life,complete=l.project>0&&l.progress[l.project]>=goals[l.project]
    const f=finales[complete?l.project-1:l.care>=62||l.level===3?3:4]
+   const projectMemories=[
+     '河边共读站的借阅木牌还挂着，仍有人把没读完的书留到明天。',
+     '你办过的工作室里，第一件样品还摆在窗边。',
+     '你带过的学徒已经能独自上课，也给后来的人留了一个可以答错的位置。'
+   ].filter((_,i)=>l.progress[i+1]>=goals[i+1]&&!(complete&&l.project===i+1))
    return {...f,extra:[
      l.project?paths[l.project]+(complete?' · 已完成':' · 继续写'):'未绑定单一项目',
      homes[l.home],bonds[l.relation],s.job!=null?'曾任 · '+careers[s.job].name:'自由探索'
-   ],after:l.youth?'青年篇那一页叫《'+l.youth.title+'》。你把它和今天的手记放在同一个木匣。':''}
+   ],after:[...projectMemories,l.youth?'青年篇那一页叫《'+l.youth.title+'》。你把它和今天的手记放在同一个木匣。':''].filter(Boolean).join('')}
  }
  const job=s.job==null?null:careers[s.job], best=s.friends.indexOf(Math.max(...s.friends)),close=s.friends[best]>=6
  const skill=s.ability.indexOf(Math.max(...s.ability))
@@ -356,6 +361,7 @@ export function valid(s){
    &&Array.isArray(s.log)&&s.log.length<=500&&s.log.every(l=>num(l.day)&&str(l.title,80)&&str(l.body,400)&&(l.legacyDay===undefined||num(l.legacyDay,1e5)))
    &&(s.pending===null||typeof s.pending==='string'&&/^(f[012][012]|d\d{1,2}|a\d{2}|c[012][md])$/.test(s.pending)&&!!event(s)&&(!s.pending.startsWith('a')||s.life&&s.pending===adultKey(s.day))&&(!s.pending.startsWith('c')||s.connections&&((s.pending.endsWith('d')?'delivery':'new')===companionInfo(s,+s.pending[1]).status)))
    &&(s.ending===null||isFinal(s)&&s.pending===null&&s.ending.id===epilogue(s).id&&record(s.ending,18))
+   &&(s.guideHidden===undefined||typeof s.guideHidden==='boolean')
    &&(s.last===undefined||str(s.last,40))
    &&(s.look===undefined||validLook(s.look))
    &&(s.connections===undefined||validConnections(s))

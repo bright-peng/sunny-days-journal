@@ -161,3 +161,21 @@ test('无完整项目的两条退休结局互相独立，不强制职业或伴�
  assert.equal(finales.length,5)
  assert(adultActs(s).some(a=>a.id===12))
 })
+
+test('暂停或切换已完成的项目后，退休回顾保留它，旧结局编号仍有效',()=>{
+ const s=stage();until(s,lastDay);flip(s)
+ s.life.progress=[0,12,12,0];s.life.project=0
+ assert(wrap(s))
+ assert.equal(s.ending.id,17)
+ assert.match(s.ending.after,/河边共读站的借阅木牌/)
+ assert.match(s.ending.after,/工作室/)
+ const saved=JSON.parse(JSON.stringify(s))
+ saved.ending.after=''
+ assertSave(saved)
+ assert.match(epilogue(saved).after,/河边共读站的借阅木牌/)
+ const opened={...s,ending:null}
+ opened.life={...s.life,project:2}
+ assert.equal(epilogue(opened).id,15)
+ assert.match(epilogue(opened).after,/河边共读站/)
+ assert.doesNotMatch(epilogue(opened).after,/你办过的工作室/)
+})
