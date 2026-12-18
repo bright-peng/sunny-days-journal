@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fresh,valid,acceptQuest,deliverQuest,questState,questStep,act,wrap,ref,choose} from '../life.js'
+import {fresh,valid,acceptQuest,deliverQuest,questState,questStep,act,wrap,ref,choose,bounceExhibit,visitBounceExhibit} from '../life.js'
 import {places,quests,townActions,actionAt} from '../town.js'
+import {dayPlans} from "../day-plans.js"
 
 test('原始同版存档无需修改即可加载，尚未接任务',()=>{
  const s=fresh()
@@ -49,5 +50,51 @@ test('委托不会随翻页丢失，接单前的活动不追溯',()=>{
  assert.equal(questStep(s,q),1)
  wrap(s);if(s.pending)choose(s,0)
  assert.equal(questStep(s,q),1)
+ assert(valid(s))
+})
+
+test('弹跳展台次日开放，第一次回访写入手记，之后可随时再来',()=>{
+ const s=fresh('阿晴'),q=quests[0]
+ assert.equal(bounceExhibit(s),null)
+ assert(acceptQuest(s,q,'school'))
+ assert.equal(bounceExhibit(s),null)
+ assert(act(s,ref('town',0,s.day)).progress.length)
+ assert(deliverQuest(s,q,'museum'))
+ assert.equal(bounceExhibit(s).open,false)
+ assert(!visitBounceExhibit(s,'museum'))
+ assert(valid(s))
+ wrap(s)
+ if(s.pending)choose(s,0)
+ assert.equal(dayPlans(s)[0].command,'bounce-visit')
+ assert(!visitBounceExhibit(s,'school'))
+ const before=[s.energy,s.joy,s.cash,s.today.length,s.pending]
+ assert(visitBounceExhibit(s,'museum'))
+ assert.deepEqual([s.energy,s.joy,s.cash,s.today.length,s.pending],before)
+ assert(!visitBounceExhibit(s,'museum'))
+ const saved=JSON.parse(JSON.stringify(s))
+ assert(valid(saved))
+ assert.equal(saved.log.filter(l=>l.title==='窗边多了一个展台').length,1)
+ assert.equal(dayPlans(saved).some(x=>x.command==='bounce-visit'),false)
+ assert.equal(bounceExhibit(saved).open,true)
+})
+
+test('旧手记从交付记录恢复展台；久未回访不会持续弹提醒',()=>{
+ const s=fresh(),q=quests[0]
+ assert(acceptQuest(s,q,'school'))
+ assert(act(s,ref('town',0,s.day)).progress.length)
+ assert(deliverQuest(s,q,'museum'))
+ delete s.bounceExhibit
+ assert(valid(s))
+ assert.equal(bounceExhibit(s).open,false)
+ s.day=4
+ assert.equal(bounceExhibit(s).open,true)
+ assert.equal(bounceExhibit(s).suggest,false)
+ assert(visitBounceExhibit(s,'museum'))
+ assert(valid(s))
+ delete s.bounceExhibit
+ s.log=[]
+ assert.equal(bounceExhibit(s).open,true)
+ assert.equal(bounceExhibit(s).suggest,false)
+ assert(visitBounceExhibit(s,'museum'))
  assert(valid(s))
 })

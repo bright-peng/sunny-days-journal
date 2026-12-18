@@ -691,3 +691,18 @@ p.style-note .link{display:inline-flex;padding:0 0 0 4px;min-height:32px;font-si
 .quiet-game .receipt-details p{margin:1px 0}
 .quiet-game .style-current{display:none}
 #dialog .day-recap{margin-top:10px}
+
+/* An in-world plaque, not a new menu. */
+.bounce-plaque{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;margin:10px 0 12px;padding:10px 12px;border:1px solid #e8d4b6;border-radius:14px;background:#fff6e7;color:#553c31}
+.bounce-plaque b,.bounce-plaque small{display:block;overflow-wrap:anywhere}
+.bounce-plaque small{margin-top:3px;color:#6e5343}
+.bounce-plaque button{min-height:44px;white-space:nowrap}
+.bounce-icon{font-size:13px;color:#aa6143;white-space:nowrap}.bounce-icon i{color:#5a8b79;font-style:normal}
+.bounce-demo{margin:12px 0;padding:6px 10px 12px;border-radius:14px;background:#fbefdc;text-align:center;color:#604838}
+.bounce-demo svg{display:block;width:100%;max-width:330px;height:auto;margin:0 auto}
+.bounce-demo small{display:flex;justify-content:space-around;max-width:330px;margin:auto}
+.bounce-demo.bouncing .cork{animation:bounce-cork 1.25s ease-out both}
+.bounce-demo.bouncing .rubber{animation:bounce-rubber 1.4s ease-out both}
+@keyframes bounce-cork{0%{transform:translateY(0)}27%,59%,78%,92%,100%{transform:translateY(76px)}43%{transform:translateY(46px)}70%{transform:translateY(65px)}85%{transform:translateY(72px)}}
+@keyframes bounce-rubber{0%{transform:translateY(0)}24%,56%,80%,94%,100%{transform:translateY(76px)}40%{transform:translateY(20px)}67%{transform:translateY(49px)}87%{transform:translateY(67px)}}
+@media(prefers-reduced-motion:reduce){.bounce-demo.bouncing .cork,.bounce-demo.bouncing .rubber{animation:none;transform:translateY(76px)}}

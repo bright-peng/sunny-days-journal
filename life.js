@@ -361,6 +361,7 @@ export function valid(s){
    &&Array.isArray(s.log)&&s.log.length<=500&&s.log.every(l=>num(l.day)&&str(l.title,80)&&str(l.body,400)&&(l.legacyDay===undefined||num(l.legacyDay,1e5)))
    &&(s.pending===null||typeof s.pending==='string'&&/^(f[012][012]|d\d{1,2}|a\d{2}|c[012][md])$/.test(s.pending)&&!!event(s)&&(!s.pending.startsWith('a')||s.life&&s.pending===adultKey(s.day))&&(!s.pending.startsWith('c')||s.connections&&((s.pending.endsWith('d')?'delivery':'new')===companionInfo(s,+s.pending[1]).status)))
    &&(s.ending===null||isFinal(s)&&s.pending===null&&s.ending.id===epilogue(s).id&&record(s.ending,18))
+   &&(s.bounceExhibit===undefined||s.bounceExhibit&&num(s.bounceExhibit.delivered,s.day)&&(s.bounceExhibit.seen===undefined||typeof s.bounceExhibit.seen==='boolean')&&questState(s,quests[0])==='done')
    &&(s.guideHidden===undefined||typeof s.guideHidden==='boolean')
    &&(s.last===undefined||str(s.last,40))
    &&(s.look===undefined||validLook(s.look))
@@ -401,8 +402,25 @@ export function deliverQuest(s,q,place){
  const [money,skill,joy]=q.reward
  s.town[q.id]++
  const d=effects(s,{money,gains:[[skill,5]],joy,cost:0}).join(' · ')
+ if(q.id===quests[0].id)s.bounceExhibit={delivered:s.day}
  note(s,'已交付 · '+q.title,q.done+' '+d)
  return d
+}
+
+// The exhibit belongs to the diary that actually delivered the first experiment.
+export function bounceExhibit(s){
+ if(!s||questState(s,quests[0])!=='done')return null
+ const saved=s.bounceExhibit
+ const delivered=saved?.delivered??s.log.find(l=>l.title==='已交付 · '+quests[0].title)?.day
+ const elapsed=s.day-(delivered??0)
+ return {delivered,open:elapsed>=1,seen:saved?.seen===true,suggest:delivered!==undefined&&elapsed>=1&&elapsed<=2&&!saved?.seen}
+}
+export function visitBounceExhibit(s,place){
+ const exhibit=bounceExhibit(s)
+ if(place!=='museum'||s.pending||s.ending||!exhibit?.open||exhibit.seen)return false
+ s.bounceExhibit={delivered:exhibit.delivered??Math.max(0,s.day-1),seen:true}
+ note(s,'窗边多了一个展台','星光科技馆把我的弹跳记录摆在两颗球中间，还在木牌上写下了我的名字。有人照着我的方法，认认真真地试了一遍。')
+ return true
 }
 
 export const companionInfo=(s,id)=>s?bondInfo(s,id,age(s),seasonDay(s.day)%4):null

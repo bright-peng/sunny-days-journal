@@ -1,4 +1,4 @@
-import {adultInfo,age,blocked,companionInfo,lesson,questState,questStep,ref} from './life.js?v=lifejournal'
+import {adultInfo,age,blocked,companionInfo,lesson,questState,questStep,ref,bounceExhibit} from './life.js?v=bounce-exhibit'
 import {places,quests} from './town.js?v=town2'
 import {careers,courses,friends} from './catalog.js?v=makeupbook'
 
@@ -24,7 +24,8 @@ export function dayPlans(s,photos=[]){
  else if(working){
    const [kind,id]=working.needs[questStep(s,working)-1]
    lead=action(ref(kind,id,s.day),'接着做「'+working.title+'」的下一步。','quest')
- }else if(activeProject)lead=action(activeProject,'给「'+adultInfo(s).project.name+'」往前挪一步。','project')
+ }else if(bounceExhibit(s)?.suggest)lead=offer('科技馆给你留了个位置','周馆长把你交来的记录摆上了展台。路过的话，可以去看看。','bounce-visit','exhibit')
+ else if(activeProject)lead=action(activeProject,'给「'+adultInfo(s).project.name+'」往前挪一步。','project')
  else if(waiting)lead=offer(waiting.name+'有件事想和你做',waiting.status==='activity'?'你们已经商量过做法，可以接着去。':'先见一面，不急着安排今天。','plan-buddy '+waiting.id,'friend')
  else if(!project&&s.life&&age(s)>=25&&s.day%2===0)lead=offer('看看个人项目','可以先选一个方向，也可以暂时不选。','project-menu','project')
  else if(freshQuest&&hasTime)lead=offer(freshQuest.title,'去'+places[freshQuest.from].name+'听听镇民在找什么。','task '+freshQuest.id,'quest')

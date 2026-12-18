@@ -1,5 +1,5 @@
 import {stats,colors,symbols,courses,shifts,careers,outfits,faces,accessories,hairstyles,hairColors,makeups,makeupsFor,makeupStages,makeupStageFor,outfitPeriod,outings,friends,seasons,slots,levels,ranks} from './catalog.js?v=makeupbook'
-import {age,phase,date,lesson,grade,ref,goalText,ready,fresh,benefits,blocked,act,choose,purchase,equip,allowance,isFinal,isYouthFinal,wrap,onward,valid,migrate,epilogue,questStep,questState,acceptQuest,deliverQuest,isAdult,dayLabel,adultInfo,adultActs,adultAt,adultPreview,event,endingType,careerRecord,freshAdult,companionInfo,companionActs,companionAt,talkCompanion,appearance,styleLook,canBuyOutfit,outfitProblem,scheduleLabel,restPreview,setProject} from './life.js?v=saveguard'
+import {age,phase,date,lesson,grade,ref,goalText,ready,fresh,benefits,blocked,act,choose,purchase,equip,allowance,isFinal,isYouthFinal,wrap,onward,valid,migrate,epilogue,questStep,questState,acceptQuest,deliverQuest,isAdult,dayLabel,adultInfo,adultActs,adultAt,adultPreview,event,endingType,careerRecord,freshAdult,companionInfo,companionActs,companionAt,talkCompanion,appearance,styleLook,canBuyOutfit,outfitProblem,scheduleLabel,restPreview,setProject,bounceExhibit,visitBounceExhibit} from './life.js?v=bounce-exhibit'
 import {finales,adultSeason,adultAction,paths,goals,projectFootprint} from './adulthood.js?v=lifejournal'
 import {doll,portrait,icon as I} from './art.js?v=makeupbook'
 import {places,keys,quests,townActions,chats,actionAt,actionMeta} from './town.js?v=town2'
@@ -7,7 +7,7 @@ import {installGameSound} from './sound.js?v=ramble'
 import {companions} from './companions.js?v=story-rich'
 import {postcards,cardBy,readAlbum,slotOf,finds,keepCard} from './walks.js?v=ramble'
 import {storyArt,storyArtFallback} from './story-art.js?v=storycards'
-import {dayPlans} from './day-plans.js?v=lifejournal'
+import {dayPlans} from './day-plans.js?v=bounce-exhibit'
 
 const $=id=>document.getElementById(id)
 const app=$('app'),dlg=$('dialog'),audio=$('theme')
@@ -33,7 +33,7 @@ function refreshSlot(i,raw=rawSlot(i)){
 }
 function refreshSlots(){slotsData.forEach((_,i)=>refreshSlot(i))}
 const changedElsewhere=Symbol('changedElsewhere')
-const saveCommands=new Set(['act','answer','acceptq','deliverq','choice','pin','style','buy','next','end','onward','bond-later','photo-keep','project-pick','guide-hide','guide-show','bond','bond-go','plan-buddy','start','accept','overwrite'])
+const saveCommands=new Set(['act','answer','acceptq','deliverq','choice','pin','style','buy','next','end','onward','bond-later','photo-keep','project-pick','guide-hide','guide-show','bond','bond-go','plan-buddy','start','accept','overwrite','bounce-visit','bounce-exhibit'])
 let active=read(key('active'),0)
 if(!Number.isInteger(active)||!slotsData[active])active=Math.max(0,slotsData.findIndex(Boolean))
 let sessionVersion=null,replacementVersion=null
@@ -342,7 +342,7 @@ function dayBoard(){
  const a=cards[0]
  const [title,body,btn,cmd]=step||(!a?['今天想做点什么？','你也可以在镇上慢慢走走。','去公园','go park']:
   a.command==='end'?['今天可以歇一歇','不必把一天排满。','结束今天','end']:
-  [a.title,a.body,({quest:'去看看',friend:'去见她',project:'看看下一步',photo:'去拍照',rest:'去歇一歇',work:'看看岗位',study:'去上课'}[a.kind]||'去看看'),a.command])
+  [a.title,a.body,({quest:'去看看',friend:'去见她',project:'看看下一步',photo:'去拍照',exhibit:'去看我的展台',rest:'去歇一歇',work:'看看岗位',study:'去上课'}[a.kind]||'去看看'),a.command])
  const secondary=step?B('guide-hide','我想自由逛逛','quiet-dismiss'):
   cards[1]&&cards[1].command!==cmd&&cards[1].command!=='end'?'<details class="quiet-alternative"><summary>想做点别的？</summary>'+B(cards[1].command,html(cards[1].title)+I('right',15),'quiet-menu-row wide')+'</details>':''
  return '<section class="quiet-lead" aria-label="建议的下一步"><div><small>'+(step?'刚到小镇':'今天的小提议')+'</small><h2>'+html(title)+'</h2><p>'+html(body)+'</p></div>'+B(cmd,btn+I('right',16),'primary quiet-next')+secondary+'</section>'
@@ -439,6 +439,27 @@ function showFootprint(){
  if(!f)return
  modal(f.title,'<div class="eyebrow">'+places[place].name+' · 你留下的小事</div><p class="prose">'+html(f.detail)+'</p>'+B('close','在这里再坐一会儿','primary wide'))
 }
+function bounceCard(){
+ const exhibit=bounceExhibit(s)
+ if(place!=='museum'||!exhibit?.open)return ''
+ return '<section class="bounce-plaque" aria-label="窗边的弹跳展台"><span class="bounce-icon" aria-hidden="true">● <i>●</i></span><div><b>窗边的弹跳展台</b><small>实验记录：'+html(s.name)+'</small></div>'+B('bounce-exhibit',exhibit.seen?'再看看':'看展台','pale')+'</section>'
+}
+function seeBounce(){
+ if(tab!=='venue'||place!=='museum'||s.pending||s.ending||!bounceExhibit(s)?.open)return
+ if(visitBounceExhibit(s,place)){save();render()}
+ modal('窗边的弹跳展台','<p class="prose">两颗球、一把旧尺子，旁边是你写的记录。馆长把一块新木牌摆在窗台上：<strong>实验记录：'+html(s.name)+'</strong>。</p>'+
+ '<div class="bounce-demo" aria-hidden="true"><svg viewBox="0 0 300 144" width="300" height="144"><path d="M26 31H274" stroke="#987960" stroke-dasharray="4 5"/><path d="M34 118H266" stroke="#806452" stroke-width="3"/><path d="M147 24v94m0-76h10m-10 20h10m-10 20h10m-10 20h10" stroke="#ad8b62" stroke-width="2" fill="none"/><circle class="cork" cx="88" cy="31" r="11" fill="#aa6143"/><circle class="rubber" cx="213" cy="31" r="11" fill="#5a8b79"/></svg><small>软木球 <span>橡胶球</span></small></div>'+
+ '<p id="bounce-result" class="prose" aria-live="polite">窗边两个孩子还在争论哪颗弹得高。他们把球举到同一条线，转过头等你喊开始。</p>'+B('bounce-release','一起放手','primary wide')+B('close','继续在馆里走走','link wide'))
+}
+function releaseBounce(){
+ const demo=dlg.querySelector('.bounce-demo'),result=$('bounce-result')
+ if(!demo||!result)return
+ demo.classList.remove('bouncing');void demo.offsetWidth;demo.classList.add('bouncing')
+ const first=result.dataset.played!=='yes'
+ result.dataset.played='yes'
+ result.textContent=first?'橡胶球弹得更高。靠窗的小孩把尺子扶正：“再试一回吧。这次我来记。”':'两颗球从同样的高度落下，橡胶球又弹得更高。小孩低头，在纸上添了第二道小小的刻痕。'
+ dlg.querySelector('[data-do="bounce-release"]').textContent='再放一次'
+}
 function scene(){
  const v=places[place],loc=actionMeta(place).concat(v.groups),mature=isAdult(s),activities=mature?adultActs(s).filter(a=>a.place===place):[]
  const jobs=place==='market'&&mode==='jobs'
@@ -463,7 +484,7 @@ function scene(){
    a&&!blocked(s,a)?B('visitact '+d[0]+' '+d[1],d[2],'primary wide'):
    B('npc '+place,'和'+html(v.npc[0])+'聊聊','primary wide')
  const other='<details class="quiet-details venue-options"><summary>看看这里还能做什么</summary><div class="quiet-venue-extra">'+B('npc '+place,'和'+html(v.npc[0])+'聊聊','quiet-menu-row wide')+companionVenue()+partnerCards+stars+adultCards+event+'</div></details>'
- return '<div class="venue-head">'+B('tab map',I('left',16)+'回小镇','quiet-back')+'</div><div class="venue-art '+(mature&&place==='home'?lifeArt(age(s)):v.art)+'" style="--pcolor:'+v.color+'"><div><h1>'+v.name+'</h1></div>'+photoHotspot()+'</div><p class="venue-intro">'+((mature&&place==='home')?'这间小屋会一点点变成你想要的样子。':v.desc)+'</p>'+receiptLine()+marketButtons+(shop?wardrobe():jobs?post:footprintCard()+'<div class="quiet-venue-lead">'+featured+'</div>'+other)
+ return '<div class="venue-head">'+B('tab map',I('left',16)+'回小镇','quiet-back')+'</div><div class="venue-art '+(mature&&place==='home'?lifeArt(age(s)):v.art)+'" style="--pcolor:'+v.color+'"><div><h1>'+v.name+'</h1></div>'+photoHotspot()+'</div><p class="venue-intro">'+((mature&&place==='home')?'这间小屋会一点点变成你想要的样子。':v.desc)+'</p>'+receiptLine()+marketButtons+(shop?wardrobe():jobs?post:footprintCard()+bounceCard()+'<div class="quiet-venue-lead">'+featured+'</div>'+other)
 }
 function questTile(q,full=false){
  const k=questState(s,q),step=questStep(s,q),ready=k==='ready',done=k==='done',future=k==='locked'
@@ -494,7 +515,7 @@ function handleQuest(q,delivery){
  if(!d)return
  sound.play(delivery?'reward':'success');save();render()
  if(!delivery&&guidedFlow&&q.id===0){move('museum');actionDetail(ref('town',0,s.day));return}
- if(delivery)modal('收到手写回执','<div class="eyebrow">委托完成 · '+q.title+'</div><p class="prose">'+q.done+'</p><p class="task-progress">'+d+'</p>'+(guidedFlow&&q.id===0?B('tab map','回小镇看看 '+I('next',16),'primary wide'):B('close','收进手记 '+I('check',17),'primary wide')))
+ if(delivery)modal('收到手写回执','<div class="eyebrow">委托完成 · '+q.title+'</div><p class="prose">'+q.done+'</p>'+(q.id===0?'<p class="subtle">周馆长把你的记录夹在桌边：「明天再来，我想把它摆给大家看。」</p>':'')+'<p class="task-progress">'+d+'</p>'+(guidedFlow&&q.id===0?B('tab map','回小镇看看 '+I('next',16),'primary wide'):B('close','收进手记 '+I('check',17),'primary wide')))
  else {
    const next=actionAt(...q.needs[0])
    modal('接下委托','<p class="prose">'+q.intro+'</p>'+B('go '+next,'去做第一步 · '+places[next].name,'primary wide')+B('close','晚一点去','link wide'))
@@ -671,6 +692,9 @@ function dispatch(el){
  case 'guide-hide':s.guideHidden=true;guidedFlow=false;save();render();if(usingKeyboard)pageFocus();break
  case 'guide-show':delete s.guideHidden;save();close();tab='map';render(true);break
  case 'guide-route':guideRoute();break
+ case 'bounce-visit':if(bounceExhibit(s)?.open){move('museum');seeBounce()}break
+ case 'bounce-exhibit':seeBounce();break
+ case 'bounce-release':releaseBounce();break
  case 'project-menu':projectMenu();break
  case 'project-footprint':showFootprint();break
  case 'project-pick':if(setProject(s,i)){save();render();projectMenu()}break
