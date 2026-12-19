@@ -95,7 +95,9 @@ function close(){
 }
 dlg.addEventListener('cancel',e=>{e.preventDefault();if(!mustChoose)close()})
 dlg.addEventListener('click',e=>{if(e.target===dlg&&!mustChoose){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}})
-const bgm=()=>B('music',I(music?'music':'muted',18),'round music'+(music?' playing':''),label(music?'关闭音乐':'开启音乐')+' aria-pressed="'+music+'"')
+const musicIcon=()=>I(music?'music':'muted',18)
+const musicLabel=()=>music?'关闭音乐':'开启音乐'
+const bgm=()=>B('music',musicIcon(),'round music'+(music?' playing':''),label(musicLabel())+' aria-pressed="'+music+'"')
 function top(home=false){
  return '<header class="quiet-header"><div class="brand">'+I('flower',21)+(home?'晴川镇':'晴日手记')+'</div><div class="tools">'+bgm()+B('more-game','更多 <span aria-hidden="true">⋯</span>','quiet-more','aria-haspopup="dialog"')+'</div></header>'
 }
@@ -647,7 +649,14 @@ async function setMusic(){
 }
 function updateMusic(){
  music=!audio.paused
- document.querySelectorAll('[data-do="music"]').forEach(b=>b.outerHTML=bgm())
+ // Keep the button itself: replacing it on playback events drops keyboard focus.
+ document.querySelectorAll('[data-do="music"]').forEach(b=>{
+   b.classList.toggle('playing',music)
+   b.setAttribute('aria-pressed',String(music))
+   b.setAttribute('aria-label',musicLabel())
+   b.title=musicLabel()
+   b.innerHTML=musicIcon()
+ })
 }
 audio.addEventListener('playing',updateMusic);audio.addEventListener('pause',updateMusic)
 function download(i){
