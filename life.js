@@ -268,6 +268,12 @@ export const allowance=s=>s.life?.retired?65:age(s)<13?18:age(s)<16?24:age(s)<18
 export const isYouthFinal=s=>s.day===total-1&&!s.free
 export const isFinal=s=>isYouthFinal(s)||s.day===lastDay&&!s.free
 export const endingType=s=>s.day>=total?'life':'youth'
+export function endLabel(s){
+ if(isFinal(s))return '写下小结'
+ const next=advanceAge(s)
+ if(next!==age(s))return '翻到 '+next+' 岁'
+ return s.today.length<3?'结束今天':'翻到下一天'
+}
 export function restPreview(s){
  const free=3-s.today.length,l=s.life
  return {free,energy:l?Math.min(100,74+Math.floor(l.rhythm/5)+l.level*3):100,

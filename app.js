@@ -1,5 +1,5 @@
 import {stats,colors,symbols,courses,shifts,careers,outfits,faces,accessories,hairstyles,hairColors,makeups,makeupsFor,makeupStages,makeupStageFor,outfitPeriod,outings,friends,seasons,slots,levels,ranks} from './catalog.js?v=makeupbook'
-import {age,phase,date,lesson,grade,ref,goalText,ready,fresh,benefits,blocked,act,choose,purchase,equip,allowance,isFinal,isYouthFinal,wrap,onward,valid,migrate,epilogue,questStep,questState,acceptQuest,deliverQuest,isAdult,dayLabel,adultInfo,adultActs,adultAt,adultPreview,event,endingType,careerRecord,freshAdult,companionInfo,companionActs,companionAt,talkCompanion,appearance,styleLook,canBuyOutfit,outfitProblem,scheduleLabel,restPreview,setProject,bounceExhibit,visitBounceExhibit} from './life.js?v=bounce-exhibit'
+import {age,endLabel,phase,date,lesson,grade,ref,goalText,ready,fresh,benefits,blocked,act,choose,purchase,equip,allowance,isFinal,isYouthFinal,wrap,onward,valid,migrate,epilogue,questStep,questState,acceptQuest,deliverQuest,isAdult,dayLabel,adultInfo,adultActs,adultAt,adultPreview,event,endingType,careerRecord,freshAdult,companionInfo,companionActs,companionAt,talkCompanion,appearance,styleLook,canBuyOutfit,outfitProblem,scheduleLabel,restPreview,setProject,bounceExhibit,visitBounceExhibit} from './life.js?v=page-turn'
 import {finales,adultSeason,adultAction,paths,goals,projectFootprint} from './adulthood.js?v=lifejournal'
 import {doll,portrait,icon as I} from './art.js?v=makeupbook'
 import {places,keys,quests,townActions,chats,actionAt,actionMeta} from './town.js?v=town2'
@@ -351,8 +351,9 @@ function townMap(){
  return '<div class="quiet-map-heading"><h1>晴川小镇</h1></div>'+dayBoard()+'<div class="quiet-map-label"><b>也可以随便逛逛</b><small>点地点就能进去</small></div><div class="town-map" role="group" aria-label="晴川小镇地图">'+keys.map(k=>sign(k,'pin')).join('')+'</div>'
 }
 function strip(){
+ const ready=quests.find(q=>questState(s,q)==='ready')
  const remaining=3-s.today.length,when=remaining?slots[s.today.length]+' · 还能做 '+remaining+' 件事':'今天已排满'
- return '<div class="quiet-day"><div><b>'+html(date(s))+'</b><small>'+when+'</small></div>'+B('end',I('moon',16)+(isFinal(s)?'写下小结':remaining?'结束今天':'翻到下一天'),'quiet-end'+(remaining?'':' day-full'))+'</div>'
+ return '<div class="quiet-day"><div><b>'+html(date(s))+'</b><small>'+when+(ready?' · 可去'+html(places[ready.to].name)+'交付':'')+'</small></div>'+B('end',I('moon',16)+endLabel(s),'quiet-end'+(remaining?'':' day-full'))+'</div>'
 }
 function rambleSeason(){
  return seasons[s.day<52?s.day%4:adultSeason(s.day)]
@@ -437,7 +438,10 @@ function footprintCard(){
 function showFootprint(){
  const f=tab==='venue'&&projectFootprint(s.life,place)
  if(!f)return
- modal(f.title,'<div class="eyebrow">'+places[place].name+' · 你留下的小事</div><p class="prose">'+html(f.detail)+'</p>'+B('close','在这里再坐一会儿','primary wide'))
+ const entry=place==='market' && s.log.find(l=>l.title.endsWith(' · 挂上借阅木牌'))
+ const later=entry&&age(entry)<age(s)?'<p>木牌背面多了一行小字，记着谁把书借去了。下面还有一排越写越高的身高刻度。</p>':''
+ const memory=entry&&s.free?'<details><summary>翻看 '+html(date(entry))+' 的手记</summary><p>'+html(entry.body)+'</p></details>':''
+ modal(f.title,'<div class="eyebrow">'+places[place].name+' · 你留下的小事</div><p class="prose">'+html(f.detail)+'</p>'+later+memory+B('close','在这里再坐一会儿','primary wide'))
 }
 function bounceCard(){
  const exhibit=bounceExhibit(s)
@@ -624,10 +628,12 @@ function perform(a){
 function finish(){
  const final=isFinal(s),youth=isYouthFinal(s),rest=restPreview(s)
  if(!final&&!rest.free){next();return}
+ const preview=final&&!youth?epilogue(s):null
+ const review=preview?'<div class="adult-bookmark"><small>这次主要写</small><h4>'+html(preview.title)+'</h4><p>'+html(preview.extra.join(' · '))+'</p>'+(preview.after?'<p>也会记下 · '+html(preview.after)+'</p>':'')+'<small>放下项目，完成过的经历仍在。</small>'+B('project-menu','回去整理项目','link wide')+'</div>':''
  const work=s.job==null?'不需要先找到正式工作，也可以翻到人生下一篇。':'你的青年职业经历会留在手记里。'
  const recap=s.today.length?'<ul class="day-recap" aria-label="今天做过的事">'+s.today.map((_,i)=>'<li><small>'+slots[i]+'</small><b>'+html(scheduleLabel(s,i))+'</b></li>').join('')+'</ul>':''
  const details=final?'':'<details class="quiet-details"><summary>查看休息后的变化</summary><div class="tags rest-tags"><span>体力恢复至 '+rest.energy+'</span>'+(rest.joy?'<span>快乐 +'+rest.joy+'</span>':'')+(rest.pocket?'<span>零钱 +'+rest.pocket+'</span>':'')+(rest.rhythm?'<span>生活节奏 +'+rest.rhythm+'</span>':'')+'</div></details>'
- modal(final?(youth?'写下青年篇小结？':'写下退休后记？'):'把今天收进手记？','<p>'+(final?(youth?work+' 下一章从 23 岁开始。':'今天的选择也会记入回顾，之后还可以继续退休生活。'):'接下来是 '+date({day:s.day+1})+'。剩下的 '+rest.free+' 个时段可以留给休息。')+'</p>'+B('next',final?(youth?'写下小结':'收好人生手记'):'睡个好觉','primary wide')+recap+details+B('close','再想想','link wide'))
+ modal(final?(youth?'写下青年篇小结？':'写下退休后记？'):'把今天收进手记？','<p>'+(final?(youth?work+' 下一章从 23 岁开始。':'今天的选择也会记入回顾，之后还可以继续退休生活。'):'接下来是 '+date({day:s.day+1})+'。剩下的 '+rest.free+' 个时段可以留给休息。')+'</p>'+review+B('next',final?(youth?'写下小结':'收好人生手记'):'睡个好觉','primary wide')+recap+details+B('close','再想想','link wide'))
 }
 function next(){
  const pocket=allowance(s),previous=age(s)

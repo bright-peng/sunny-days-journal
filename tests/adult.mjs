@@ -1,12 +1,24 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
- fresh,freshAdult,age,advanceAge,date,dayLabel,act,allowance,blocked,choose,wrap,onward,valid,
+ fresh,freshAdult,age,endLabel,advanceAge,date,dayLabel,act,allowance,blocked,choose,wrap,onward,valid,
  event,migrate,epilogue,careerRecord,adultInfo,adultActs,adultAt,adultPreview,ref,isFinal
 } from '../life.js'
 import {ages,adultDays,lastDay,adultStoryCount,laterActions,finales} from '../adulthood.js'
 import {careers} from '../catalog.js'
 
+test('成年翻页预告与实际年龄一致，满日也可预见跨龄',()=>{
+ for(const n of [26,38,62]){
+  const s=freshAdult('晴',2)
+  s.day=52+ages.indexOf(n)*2+1
+  s.pending=null
+  const label=endLabel(s)
+  s.today=Array(3).fill({kind:'play',id:0})
+  assert.equal(endLabel(s),label)
+  assert(wrap(s))
+  assert.equal(label,'翻到 '+age(s)+' 岁')
+ }
+})
 const assertSave=s=>assert(valid(JSON.parse(JSON.stringify(s))))
 const flip=(s,i=0)=>{if(s.pending){assert(event(s));const c=choose(s,i);assert(c?.reply)}}
 const until=(s,d,route={})=>{
